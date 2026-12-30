@@ -29,6 +29,7 @@ public class TradeMapper {
                 .playbook(playbook)
                 .notes(request.getNotes())
                 .tags(request.getTags())
+                .mistakes(request.getMistakes())
                 .rating(request.getRating())
                 .riskPercent(request.getRiskPercent())
                 .emotionBefore(request.getEmotionBefore())
@@ -60,6 +61,7 @@ public class TradeMapper {
         trade.setPlaybook(playbook);
         trade.setNotes(request.getNotes());
         trade.setTags(request.getTags());
+        trade.setMistakes(request.getMistakes());
         trade.setRating(request.getRating());
         trade.setRiskPercent(request.getRiskPercent());
         trade.setEmotionBefore(request.getEmotionBefore());
@@ -88,6 +90,7 @@ public class TradeMapper {
                 .playbookTitle(getPlaybookTitle(trade))
                 .notes(trade.getNotes())
                 .tags(trade.getTags())
+                .mistakes(trade.getMistakes())
                 .rating(trade.getRating())
                 .riskPercent(trade.getRiskPercent())
                 .emotionBefore(trade.getEmotionBefore())

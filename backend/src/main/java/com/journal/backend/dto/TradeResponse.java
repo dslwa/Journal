@@ -30,6 +30,7 @@ public class TradeResponse {
     private String playbookTitle;
     private String notes;
     private String tags;
+    private String mistakes;
     private Integer rating;
     private Double riskPercent;
     private String emotionBefore;

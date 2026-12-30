@@ -1,12 +1,16 @@
 import type { ReactNode } from 'react';
+import LabelPicker from '@/components/ui/LabelPicker';
+import Scale from '@/components/ui/Scale';
 import { EMOTIONS } from '@/constants';
-import type { ChecklistItem } from '@/types';
+import { parseChecklist } from '@/utils/labels';
 import type { Review } from '@/utils/review';
 
 const inputCls = `w-full bg-panel border border-border-primary text-slate-100 px-3 py-2 rounded-md text-sm
   outline-none focus-visible:border-slate-400 placeholder:text-slate-500`;
 
-export default function ReviewForm({ value, onChange }: { value: Review; onChange: (value: Review) => void }) {
+export default function ReviewForm({ value, mistakeOptions, onChange }: {
+  value: Review; mistakeOptions: string[]; onChange: (value: Review) => void;
+}) {
   const set = (patch: Partial<Review>) => onChange({ ...value, ...patch });
   const checklist = parseChecklist(value.preTradeChecklist);
 
@@ -46,23 +50,11 @@ export default function ReviewForm({ value, onChange }: { value: Review; onChang
         </Field>
       </div>
 
-      <div role="group" aria-label="Execution rating">
-        <div className="mb-1.5 text-[13px] text-slate-400">Execution, 1 to 5</div>
-        <div className="flex gap-1.5">
-          {[1, 2, 3, 4, 5].map(n => (
-            <button
-              key={n}
-              type="button"
-              aria-pressed={value.rating === n}
-              className={`h-8 w-10 rounded-md border font-mono text-sm ${value.rating === n
-                ? 'border-slate-200 bg-slate-200 text-surface'
-                : 'border-border-primary text-slate-300 hover:bg-surface-secondary'}`}
-              onClick={() => set({ rating: value.rating === n ? null : n })}
-            >
-              {n}
-            </button>
-          ))}
-        </div>
+      <Scale label="Execution, 1 to 5" value={value.rating ?? null} onChange={rating => set({ rating })} />
+
+      <div role="group" aria-label="Mistakes">
+        <div className="mb-1.5 text-[13px] text-slate-400">Mistakes</div>
+        <LabelPicker value={value.mistakes ?? null} options={mistakeOptions} placeholder="Other mistake" onChange={mistakes => set({ mistakes })} />
       </div>
 
       <Field label="Review after closing">
@@ -79,14 +71,4 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
       {children}
     </label>
   );
-}
-
-function parseChecklist(json: string | null | undefined): ChecklistItem[] {
-  if (!json) return [];
-  try {
-    const items: unknown = JSON.parse(json);
-    return Array.isArray(items) ? items : [];
-  } catch {
-    return [];
-  }
 }

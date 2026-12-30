@@ -35,6 +35,13 @@ describe('Forex Tester import', () => {
     expect(preview.trades[0].stopLoss).toBeNull();
     expect(preview).toMatchObject({ withoutStop: 1, ignored: 1, deposit: null });
   });
+  it('adds a commission per lot only where the file has none', () => {
+    const cells = parseCsv([HEADER, FUTURES, JPY].join('\n'));
+    const { trades, hasCommission } = readForexTester(cells, false, 1.24);
+    expect(trades[0].commission).toBeCloseTo(52.08);
+    expect(trades[1].commission).toBe(3.5);
+    expect(hasCommission).toBe(true);
+  });
   it('rejects other files', () => {
     expect(() => readForexTester([['a', 'b']], false)).toThrow('Forex Tester Online');
   });

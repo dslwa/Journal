@@ -56,6 +56,7 @@ public class JournalEntryService {
 
         entry.setMood(dto.mood());
         entry.setEnergy(dto.energy());
+        entry.setPlan(dto.plan());
         entry.setNotes(dto.notes());
         entry.setLessonsLearned(dto.lessonsLearned());
         entry.setMistakes(dto.mistakes());
@@ -83,6 +84,7 @@ public class JournalEntryService {
                 e.getEntryDate(),
                 e.getMood(),
                 e.getEnergy(),
+                e.getPlan(),
                 e.getNotes(),
                 e.getLessonsLearned(),
                 e.getMistakes(),

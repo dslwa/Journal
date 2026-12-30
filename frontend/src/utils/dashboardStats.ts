@@ -1,4 +1,5 @@
 import type { Trade } from '@/types';
+import { splitLabels } from './labels';
 import { calculatePL, isClosedTrade, realizedR } from './tradeCalculations';
 
 export interface PLPoint {
@@ -42,8 +43,7 @@ export function plByTicker(trades: Trade[]): PLPoint[] {
 }
 
 export function plByTag(trades: Trade[]): PLPoint[] {
-  const tags = (t: Trade) => (t.tags ?? '').split(',').map(tag => tag.trim()).filter(Boolean);
-  return toPoints(sumPL(trades, tags)).sort((a, b) => b.pl - a.pl);
+  return toPoints(sumPL(trades, t => splitLabels(t.tags))).sort((a, b) => b.pl - a.pl);
 }
 
 /** By opening hour, with every hour between the first and last one present. */

@@ -3,11 +3,13 @@ import { apiListAccounts, apiListTrades, apiMe, apiUpdateAccountBalance, apiUpda
 import type { Account, Trade, UUID } from '@/types';
 
 const STORAGE_KEY = 'account';
+const CHANGE_EVENT = 'accountchange';
 
 /** Remembers the account shown across pages; null is the main one. */
 export function storeAccount(id: UUID | null) {
   if (id) localStorage.setItem(STORAGE_KEY, id);
   else localStorage.removeItem(STORAGE_KEY);
+  window.dispatchEvent(new Event(CHANGE_EVENT));
 }
 
 /** Trades and starting balance of the selected account. */
@@ -26,6 +28,12 @@ export function useAccountTrades() {
 
   useEffect(() => { reload(); }, [reload]);
 
+  useEffect(() => {
+    const sync = () => setSelected(localStorage.getItem(STORAGE_KEY));
+    window.addEventListener(CHANGE_EVENT, sync);
+    return () => window.removeEventListener(CHANGE_EVENT, sync);
+  }, []);
+
   // The stored account may have been deleted or belong to another user
   const account = data?.accounts.find(a => a.id === selected);
   const accountId = account?.id ?? null;
@@ -34,8 +42,6 @@ export function useAccountTrades() {
     () => (data?.trades ?? []).filter(t => (t.accountId ?? null) === accountId),
     [data, accountId],
   );
-
-  const selectAccount = (id: UUID | null) => { storeAccount(id); setSelected(id); };
 
   const updateBalance = async (value: number) => {
     if (accountId) await apiUpdateAccountBalance(accountId, value);
@@ -49,7 +55,7 @@ export function useAccountTrades() {
     initialBalance: account?.initialBalance ?? data?.mainBalance ?? 10000,
     accounts: data?.accounts ?? [],
     accountId,
-    selectAccount,
+    selectAccount: storeAccount,
     updateBalance,
     reload,
   };

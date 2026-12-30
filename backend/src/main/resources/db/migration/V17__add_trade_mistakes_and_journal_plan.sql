@@ -1,0 +1,2 @@
+ALTER TABLE trades ADD COLUMN mistakes VARCHAR(500);
+ALTER TABLE journal_entries ADD COLUMN plan TEXT;

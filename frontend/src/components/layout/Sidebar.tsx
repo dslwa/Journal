@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { openPalette } from '@/utils/palette';
 
 function getJwtRole(): string | null {
   try {
@@ -164,6 +165,12 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
 
         {/* Nav */}
         <nav className="flex-1 p-3 flex flex-col gap-0.5">
+          <button
+            className="mb-2 flex items-center justify-between rounded-md border border-border-primary px-3 py-1.5 text-[13px] text-slate-400 hover:text-slate-100"
+            onClick={() => { onClose(); openPalette(); }}
+          >
+            Search <kbd className="font-mono text-[11px]">Ctrl K</kbd>
+          </button>
           {items.map((item) => (
             <button
               key={item.id}

@@ -1,25 +1,26 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { apiDeleteTrade, apiListAccounts, apiListTrades, apiMe, apiUpdateTrade } from '@/api/client';
-import { CumulativeChart } from '@/components/dashboard/PLCharts';
 import Layout from '@/components/layout/Layout';
+import DayResults from '@/components/trade/DayResults';
 import ReviewForm from '@/components/trade/ReviewForm';
 import Screenshots from '@/components/trade/Screenshots';
 import Button from '@/components/ui/Button';
 import PLBadge from '@/components/ui/PLBadge';
 import TradeModal from '@/components/ui/TradeModal';
+import { COMMON_MISTAKES } from '@/constants';
 import { useConfirm } from '@/contexts/ConfirmContext';
 import { useToast } from '@/contexts/ToastContext';
 import type { Account, Trade, UUID } from '@/types';
 import { calculateMetrics } from '@/utils/analyticsCalculations';
-import { cumulativePL, resultDay } from '@/utils/dashboardStats';
+import { resultDay } from '@/utils/dashboardStats';
 import { formatCurrency, formatDuration, formatPrice, formatR } from '@/utils/formatters';
+import { splitLabels } from '@/utils/labels';
 import { reviewOf, type Review } from '@/utils/review';
 import {
   calculateGrossPL, calculatePL, initialRisk, isClosedTrade, isShortTrade, plannedR, realizedR,
 } from '@/utils/tradeCalculations';
 
-const closeTime = (t: Trade) => t.closedAt ?? t.openedAt;
 const dateTime = (value: string | null) => (value ? value.slice(0, 16).replace('T', ' ') : '–');
 
 export default function TradePage() {
@@ -107,11 +108,7 @@ function Details({ trade, trades, balance, onChanged }: {
 
   const closed = isClosedTrade(trade);
   const risk = initialRisk(trade);
-  const day = resultDay(trade);
-  const dayTrades = trades
-    .filter(t => isClosedTrade(t) && resultDay(t) === day)
-    .sort((a, b) => closeTime(a).localeCompare(closeTime(b)));
-  const running = cumulativePL(dayTrades.map(t => ({ label: closeTime(t).slice(11, 16), pl: calculatePL(t) })));
+  const mistakeOptions = [...new Set([...COMMON_MISTAKES, ...trades.flatMap(t => splitLabels(t.mistakes))])];
 
   return (
     <Layout flush>
@@ -154,7 +151,7 @@ function Details({ trade, trades, balance, onChanged }: {
             </Group>
             <Group>
               <Row label="Playbook" text>{trade.playbookTitle ?? '–'}</Row>
-              <Row label="Tags" text>{trade.tags?.split(',').map(t => t.trim()).filter(Boolean).join(', ') || '–'}</Row>
+              <Row label="Tags" text>{splitLabels(trade.tags).join(', ') || '–'}</Row>
             </Group>
           </dl>
 
@@ -164,41 +161,13 @@ function Details({ trade, trades, balance, onChanged }: {
                 <h2 className="text-sm font-semibold text-slate-100">Review</h2>
                 {dirty && <Button className="py-1.5" disabled={saving} onClick={saveReview}>{saving ? 'Saving...' : 'Save review'}</Button>}
               </div>
-              <ReviewForm value={draft} onChange={setDraft} />
+              <ReviewForm value={draft} mistakeOptions={mistakeOptions} onChange={setDraft} />
             </section>
             <div className="max-w-3xl"><Screenshots tradeId={trade.id} /></div>
           </div>
 
-          <aside aria-label="Results that day" className="border-border-primary p-4 max-xl:border-t xl:overflow-y-auto xl:border-l">
-            <h2 className="mb-3 text-sm font-semibold text-slate-100">Results on <span className="font-mono">{day}</span></h2>
-            {dayTrades.length === 0 && <p className="text-[13px] text-slate-500">No closed trades.</p>}
-            {dayTrades.length > 1 && <div className="mb-4 h-40"><CumulativeChart data={running} /></div>}
-            {dayTrades.length > 0 && (
-              <table className="w-full text-[13px]">
-                <thead>
-                  <tr className="border-b border-border-light text-slate-400">
-                    <th className="py-1.5 text-left font-medium">Closed</th>
-                    <th className="py-1.5 text-left font-medium">Ticker</th>
-                    <th className="py-1.5 text-right font-medium">P&L</th>
-                    <th className="py-1.5 text-right font-medium">Total</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border-primary">
-                  {dayTrades.map((t, i) => (
-                    <tr key={t.id}>
-                      <td className="py-1.5 font-mono text-slate-400">{running[i].label}</td>
-                      <td className="py-1.5">
-                        {t.id === trade.id
-                          ? <span className="font-semibold text-slate-100">{t.ticker}</span>
-                          : <button className="text-slate-300 underline decoration-border-light underline-offset-2 hover:text-slate-100" onClick={() => leaveTo(`/trades/${t.id}`)}>{t.ticker}</button>}
-                      </td>
-                      <td className="py-1.5 text-right"><PLBadge amount={calculatePL(t)} /></td>
-                      <td className="py-1.5 text-right font-mono text-slate-300">{formatCurrency(running[i].pl)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
+          <aside className="border-border-primary p-4 max-xl:border-t xl:overflow-y-auto xl:border-l">
+            <DayResults day={resultDay(trade)} trades={trades} currentId={trade.id} onOpen={id => leaveTo(`/trades/${id}`)} />
           </aside>
         </div>
       </div>

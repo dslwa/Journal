@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import MetricList from '@/components/dashboard/MetricList';
 import MonthCalendar from '@/components/dashboard/MonthCalendar';
 import { CumulativeChart, PLBars } from '@/components/dashboard/PLCharts';
@@ -44,7 +44,9 @@ const MAX_BARS = 10;
 
 export default function Dashboard() {
   const { status, trades, initialBalance, accounts, accountId, selectAccount, updateBalance, reload } = useAccountTrades();
-  const [newOpen, setNewOpen] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const newOpen = params.has('new');
+  const setNewOpen = (open: boolean) => setParams(open ? { new: '' } : {}, { replace: true });
   const [balanceModalOpen, setBalanceModalOpen] = useState(false);
   const { showToast } = useToast();
   const navigate = useNavigate();
@@ -178,7 +180,7 @@ export default function Dashboard() {
         )}
       </div>
 
-      {newOpen && (
+      {newOpen && status === 'ready' && (
         <TradeModal onClose={() => setNewOpen(false)} onSaved={reload} currentBalance={balance} accountId={accountId} />
       )}
       {balanceModalOpen && (
