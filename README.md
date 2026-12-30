@@ -32,7 +32,7 @@ Stop everything with `docker compose down`.
 | Trades | Metrics, P&L charts, monthly calendar and a sortable trade log |
 | Trade details | Costs, planned and realized R, review, mistakes, checklist, screenshots and results that day |
 | Chart | Embedded TradingView chart |
-| Analytics | Win rate, profit factor, drawdown, distribution of R, cost of mistakes, and results broken down by playbook, tag, mistake, symbol, time and more |
+| Analytics | **Overview:** key metrics, distribution of R, and results by playbook, tag, mistake, symbol, time and more. **Risk:** confidence in the average trade, Monte Carlo simulation and drawdowns. **Behaviour:** results after losing streaks, by trade of the day, and the cost of mistakes |
 | Calendar | Daily results alongside macro events |
 | Journal | Plan, notes and lessons for each day, next to that day's trades |
 | Playbook | Setups, rules and checklists |

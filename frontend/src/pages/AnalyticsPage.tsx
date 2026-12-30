@@ -1,6 +1,11 @@
+import { useSearchParams } from 'react-router-dom';
 import Breakdown from '@/components/analytics/Breakdown';
+import Drawdowns from '@/components/analytics/Drawdowns';
+import EdgeConfidence from '@/components/analytics/EdgeConfidence';
 import MistakeCost from '@/components/analytics/MistakeCost';
 import RDistribution from '@/components/analytics/RDistribution';
+import Sequence from '@/components/analytics/Sequence';
+import Simulation from '@/components/analytics/Simulation';
 import Layout from '@/components/layout/Layout';
 import AccountSelect from '@/components/ui/AccountSelect';
 import Button from '@/components/ui/Button';
@@ -11,6 +16,9 @@ import { useAccountTrades } from '@/hooks/useAccountTrades';
 import type { Trade } from '@/types';
 import { calculateMaxDrawdown, calculateMetrics, getEquityCurve } from '@/utils/analyticsCalculations';
 import { formatCurrency, formatPercent, plColor } from '@/utils/formatters';
+import { isClosedTrade } from '@/utils/tradeCalculations';
+
+const TABS = [['overview', 'Overview'], ['risk', 'Risk'], ['behaviour', 'Behaviour']] as const;
 
 export default function AnalyticsPage() {
   const { status, trades, initialBalance, accounts, accountId, selectAccount, reload } = useAccountTrades();
@@ -29,11 +37,47 @@ export default function AnalyticsPage() {
 }
 
 function Report({ trades, initialBalance }: { trades: Trade[]; initialBalance: number }) {
-  const metrics = calculateMetrics(trades);
-  if (metrics.totalTrades === 0) {
+  const [params, setParams] = useSearchParams();
+  const tab = TABS.find(([id]) => id === params.get('tab'))?.[0] ?? 'overview';
+
+  if (!trades.some(isClosedTrade)) {
     return <p className="py-16 text-center text-slate-400">Statistics appear once you have a closed trade.</p>;
   }
 
+  return (
+    <>
+      <nav aria-label="Reports" className="mb-6 flex gap-6 border-b border-border-primary">
+        {TABS.map(([id, label]) => (
+          <button
+            key={id}
+            aria-current={id === tab ? 'page' : undefined}
+            className={`-mb-px border-b-2 pb-2 text-sm ${id === tab ? 'border-slate-200 text-slate-100' : 'border-transparent text-slate-400 hover:text-slate-100'}`}
+            onClick={() => setParams({ tab: id }, { replace: true })}
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
+      {tab === 'overview' && <Overview trades={trades} initialBalance={initialBalance} />}
+      {tab === 'risk' && (
+        <div className="space-y-12">
+          <EdgeConfidence trades={trades} />
+          <Simulation trades={trades} initialBalance={initialBalance} />
+          <Drawdowns trades={trades} initialBalance={initialBalance} />
+        </div>
+      )}
+      {tab === 'behaviour' && (
+        <div className="space-y-12">
+          <Sequence trades={trades} />
+          <div className="max-w-3xl"><MistakeCost trades={trades} /></div>
+        </div>
+      )}
+    </>
+  );
+}
+
+function Overview({ trades, initialBalance }: { trades: Trade[]; initialBalance: number }) {
+  const metrics = calculateMetrics(trades);
   const equityCurve = getEquityCurve(trades, initialBalance);
   const { maxDD, maxDDPct } = calculateMaxDrawdown(equityCurve);
 
@@ -61,10 +105,7 @@ function Report({ trades, initialBalance }: { trades: Trade[]; initialBalance: n
 
       <Breakdown trades={trades} />
 
-      <div className="mt-10 grid grid-cols-1 gap-x-12 gap-y-10 xl:grid-cols-2">
-        <RDistribution trades={trades} />
-        <MistakeCost trades={trades} />
-      </div>
+      <div className="mt-10 max-w-3xl"><RDistribution trades={trades} /></div>
     </>
   );
 }

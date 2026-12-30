@@ -95,16 +95,15 @@ function closeTime(trade: Trade): number {
   return new Date(trade.closedAt ?? trade.openedAt).getTime();
 }
 
+export function closedInOrder(trades: Trade[]): Trade[] {
+  return trades.filter(isClosedTrade).sort((a, b) => closeTime(a) - closeTime(b));
+}
+
 export function getEquityCurve(
   trades: Trade[],
   initialBalance: number,
 ): EquityCurvePoint[] {
-  const closed = trades
-    .filter(isClosedTrade)
-    .sort(
-      (a, b) =>
-        closeTime(a) - closeTime(b),
-    );
+  const closed = closedInOrder(trades);
 
   let running = initialBalance;
   const curve: EquityCurvePoint[] = [
