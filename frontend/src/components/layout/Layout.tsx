@@ -1,7 +1,11 @@
 import { useState, type ReactNode } from 'react';
 import Sidebar from './Sidebar';
 
-export default function Layout({ children }: { children: ReactNode }) {
+export default function Layout({ children, flush = false }: {
+  children: ReactNode;
+  /** No page padding, for screens that fill the window with their own panels. */
+  flush?: boolean;
+}) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   return (
@@ -30,7 +34,7 @@ export default function Layout({ children }: { children: ReactNode }) {
 
       <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
 
-      <main className="flex-1 md:ml-60 p-6 md:p-8 lg:p-10 pt-16 md:pt-8 min-w-0">
+      <main className={`flex-1 md:ml-52 min-w-0 ${flush ? 'pt-16 md:pt-0' : 'p-6 md:p-8 lg:p-10 pt-16 md:pt-8'}`}>
         {children}
       </main>
     </div>

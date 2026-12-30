@@ -1,7 +1,7 @@
 import { useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 
 const MIN = 140;
-const MAX = 560;
+const MAX = 720;
 const STEP = 20;
 
 const clamp = (height: number) => Math.min(MAX, Math.max(MIN, Math.round(height)));
@@ -11,10 +11,11 @@ interface Props {
   storageKey: string;
   label: string;
   defaultHeight: number;
+  className?: string;
   children: ReactNode;
 }
 
-export default function ResizablePanel({ storageKey, label, defaultHeight, children }: Props) {
+export default function ResizablePanel({ storageKey, label, defaultHeight, className = 'mb-6', children }: Props) {
   const [height, setHeight] = useState(() => clamp(Number(localStorage.getItem(storageKey)) || defaultHeight));
   const [drag, setDrag] = useState<{ y: number; height: number } | null>(null);
 
@@ -34,7 +35,7 @@ export default function ResizablePanel({ storageKey, label, defaultHeight, child
   };
 
   return (
-    <section aria-label={label} className="mb-6">
+    <section aria-label={label} className={className}>
       <div style={{ height }}>{children}</div>
       <div
         role="separator"

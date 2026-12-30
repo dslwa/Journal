@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes } from 'react';
 
 const VARIANTS = {
-  primary: 'bg-brand text-white hover:bg-brand-hover',
+  primary: 'bg-slate-200 text-surface hover:bg-white',
   ghost: 'text-slate-400 hover:text-slate-100',
 } as const;
 
