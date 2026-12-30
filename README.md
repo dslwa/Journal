@@ -37,6 +37,7 @@ Stop everything with `docker compose down`.
 | Journal | Plan, notes and lessons for each day, next to that day's trades |
 | Playbook | Setups, rules and checklists |
 | Long Term | Themes, watchlist, goals and reviews |
+| Budget | Monthly income, expenses and money set aside in PLN, with yearly totals, savings goals and the value of your investments. Imports and exports XLSX |
 | Import | Trade history from Forex Tester Online (XLSX or CSV), kept in a separate account |
 | Admin | User management, statistics and configuration (admin role only) |
 
@@ -65,6 +66,14 @@ Export the trade history from the terminal and open the file on the Import page.
 If the file has no commissions, you can enter one per contract or lot before importing. It covers opening and closing together.
 
 The export contains only the final stop loss. If a trade's comment has `INITIAL_SL=46` (distance in ticks), that is used as the original stop. Otherwise a stop at or past the entry is dropped and the trade has no R.
+
+### Budget
+
+Each month has four tables: income, business expenses, personal expenses, and savings and investments. Money moved to savings or a broker is not counted as spent. The goal is the amount to set aside each month.
+
+On the Savings tab, enter what an account is worth at the end of a month to see your gain. Deposits made later are added to that value.
+
+**Export** saves the selected year as a workbook with a summary, one sheet per month and a savings sheet, with working formulas. **Import** reads the same layout: sheets named `Sty`, `Lut`, `Mar` and so on, each with a `WPŁYWY` table. It replaces the months found in the file.
 
 ## Development
 
@@ -126,6 +135,10 @@ The frontend image needs `BACKEND_URL`, the address nginx proxies API requests t
 | `/api/playbooks` | Playbooks (CRUD) |
 | `POST /api/playbooks/{id}/image` | Playbook image |
 | `/api/journal` | Journal entries |
+| `GET /api/budget` | All budget months, goals and savings |
+| `PUT /api/budget/months/{yyyy-MM}` | Replace a month |
+| `POST /api/budget/import` | Replace months and goals of one year |
+| `/api/budget/pots` | Savings details: save, delete |
 | `GET /api/macro-events` | Macro events |
 | `/api/long-term` | Long-term entries (CRUD) |
 | `GET /api/market/price/{symbol}` | Current price of a stock or forex pair |

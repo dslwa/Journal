@@ -1,3 +1,4 @@
+import type { Budget, BudgetEntry, BudgetMonth, MonthAmount, SavingsPot } from '@/types/budget';
 import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import type { ImportedTrade } from '@/utils/forexTesterImport';
 import type {
@@ -194,3 +195,16 @@ export const apiAdminUpdateConfig = (entries: SystemConfigEntry[]) =>
 
 export const apiGetPrice = (symbol: string) =>
   api.get<PriceResponse>(`/market/price/${symbol}`);
+
+// Budget
+export const apiGetBudget = () => api.get<Budget>('/budget');
+
+export const apiSaveBudgetMonth = (month: string, dto: { entries: BudgetEntry[]; goal: number | null }) =>
+  api.put(`/budget/months/${month}`, dto);
+
+export const apiImportBudget = (dto: { year: number; months: BudgetMonth[]; goals: MonthAmount[] }) =>
+  api.post('/budget/import', dto);
+
+export const apiSavePot = (dto: Omit<SavingsPot, 'id'>) => api.put<SavingsPot>('/budget/pots', dto);
+
+export const apiDeletePot = (id: UUID) => api.delete(`/budget/pots/${id}`);

@@ -11,7 +11,7 @@ const MAX_TRADES = 8;
 
 const PAGES = [
   ['Trades', '/dashboard'], ['Chart', '/chart'], ['Analytics', '/analytics'], ['Calendar', '/calendar'],
-  ['Journal', '/journal'], ['Playbook', '/playbook'], ['Long Term', '/long-term'], ['Import trades', '/import'],
+  ['Journal', '/journal'], ['Playbook', '/playbook'], ['Long Term', '/long-term'], ['Budget', '/budget'], ['Import trades', '/import'],
 ] as const;
 
 interface Item {

@@ -98,6 +98,17 @@ const navItems: NavItem[] = [
     ),
   },
   {
+    id: 'budget',
+    path: '/budget',
+    label: 'Budget',
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M19 7V4H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v3" /><path d="M3 6v12a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-3" />
+        <path d="M18 12h4v4h-4a2 2 0 0 1 0-4z" />
+      </svg>
+    ),
+  },
+  {
     id: 'import',
     path: '/import',
     label: 'Import',
