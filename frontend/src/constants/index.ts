@@ -1,12 +1,7 @@
+/** Suggestions only; any text is accepted. */
 export const EMOTIONS = [
-  { value: 'Confident', label: 'Confident', emoji: '\u{1F4AA}' },
-  { value: 'Neutral', label: 'Neutral', emoji: '\u{1F610}' },
-  { value: 'Anxious', label: 'Anxious', emoji: '\u{1F630}' },
-  { value: 'Fearful', label: 'Fearful', emoji: '\u{1F628}' },
-  { value: 'Greedy', label: 'Greedy', emoji: '\u{1F911}' },
-  { value: 'Excited', label: 'Excited', emoji: '\u{1F525}' },
-  { value: 'Frustrated', label: 'Frustrated', emoji: '\u{1F624}' },
-  { value: 'Calm', label: 'Calm', emoji: '\u{1F9D8}' },
+  'Calm', 'Confident', 'Focused', 'Neutral', 'Patient', 'Anxious', 'Excited',
+  'Fearful', 'Frustrated', 'Greedy', 'Impatient',
 ] as const;
 
 export const IMPACT_COLORS: Record<string, string> = {

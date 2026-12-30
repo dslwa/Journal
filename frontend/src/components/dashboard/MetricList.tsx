@@ -4,6 +4,7 @@ import type { Trade } from '@/types';
 import { calculateMaxDrawdown, calculateMetrics, getEquityCurve } from '@/utils/analyticsCalculations';
 import { averageR } from '@/utils/dashboardStats';
 import { formatCurrency, formatPercent } from '@/utils/formatters';
+import { isClosedTrade, tradeCosts } from '@/utils/tradeCalculations';
 
 interface Props {
   trades: Trade[];
@@ -16,12 +17,15 @@ export default function MetricList({ trades, balance, initialBalance, onEditBala
   const m = calculateMetrics(trades);
   const { maxDD, maxDDPct } = calculateMaxDrawdown(getEquityCurve(trades, initialBalance));
   const r = averageR(trades);
+  const costs = trades.filter(isClosedTrade).reduce((sum, t) => sum + tradeCosts(t), 0);
   const losePercent = m.totalTrades ? (m.losingTrades / m.totalTrades) * 100 : 0;
 
   return (
     <dl className="divide-y divide-border-primary">
       <Metric label="Net P&L" value={<PLBadge amount={m.totalPL} />}
         note="Return" noteValue={initialBalance > 0 ? formatPercent((m.totalPL / initialBalance) * 100) : '–'} />
+      <Metric label="Gross P&L" value={<PLBadge amount={m.totalPL - costs} />}
+        note="Commission, swap" noteValue={formatCurrency(costs)} />
       <Metric label="Balance" value={formatCurrency(balance)}
         note={<button className="underline underline-offset-2 decoration-border-light hover:text-slate-200" onClick={onEditBalance}>Starting balance</button>}
         noteValue={formatCurrency(initialBalance)} />

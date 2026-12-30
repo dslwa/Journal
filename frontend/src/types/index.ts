@@ -50,6 +50,11 @@ export interface Trade {
   rating?: number | null;
   riskPercent?: number | null;
   stopLoss?: number | null;
+  takeProfit?: number | null;
+  /** Cost, never negative */
+  commission?: number | null;
+  /** Overnight financing: negative when paid */
+  swap?: number | null;
   emotionBefore?: string | null;
   emotionAfter?: string | null;
   preTradeChecklist?: string | null;

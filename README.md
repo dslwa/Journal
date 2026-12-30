@@ -29,7 +29,8 @@ Stop everything with `docker compose down`.
 
 | View | What it does |
 |------|--------------|
-| Trades | Trade log with balance, equity curve, filters and screenshots |
+| Trades | Metrics, P&L charts, monthly calendar and a sortable trade log |
+| Trade details | Costs, planned and realized R, review, checklist, screenshots and results that day |
 | Chart | Embedded TradingView chart |
 | Analytics | Win rate, profit factor, drawdown, results by weekday, tag and strategy |
 | Calendar | Daily results alongside macro events |
@@ -41,8 +42,12 @@ Stop everything with `docker compose down`.
 ### How P&L is calculated
 
 ```text
-P&L = (exit - entry) × position size × point value     (sign flipped for shorts)
+gross P&L = (exit - entry) × position size × point value     (sign flipped for shorts)
+net P&L   = gross P&L - commission + swap
+R         = net P&L / (|entry - stop loss| × position size × point value)
 ```
+
+All statistics use net P&L. Swap is negative when you paid it.
 
 Point value is what a 1.0 price move is worth in USD for one unit of size: 1 for shares, 20 for NQ, 50 for ES. For pairs quoted in another currency it is the conversion rate to USD, so 1/rate for USDJPY.
 

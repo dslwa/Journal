@@ -45,3 +45,17 @@ export function plColor(amount: number): string {
   if (amount < 0) return 'text-danger';
   return 'text-slate-400';
 }
+
+export function formatR(r: number | null): string {
+  return r == null ? '–' : `${r.toFixed(2)}R`;
+}
+
+export function formatDuration(openedAt: string, closedAt: string | null): string {
+  if (!closedAt) return '–';
+  const minutes = Math.round((new Date(closedAt).getTime() - new Date(openedAt).getTime()) / 60000);
+  if (minutes < 0) return '–';
+  const days = Math.floor(minutes / 1440);
+  const hours = Math.floor((minutes % 1440) / 60);
+  if (days > 0) return `${days}d ${hours}h`;
+  return hours > 0 ? `${hours}h ${minutes % 60}m` : `${minutes}m`;
+}

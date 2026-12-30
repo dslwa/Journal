@@ -52,6 +52,19 @@ public class Trade {
     @Column(name = "stop_loss")
     private Double stopLoss;
 
+    @Column(name = "take_profit")
+    private Double takeProfit;
+
+    /** Cost of the trade, never negative. */
+    @Builder.Default
+    @Column(nullable = false)
+    private Double commission = 0.0;
+
+    /** Overnight financing: negative when paid, positive when received. */
+    @Builder.Default
+    @Column(nullable = false)
+    private Double swap = 0.0;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "playbook_id")
     private Playbook playbook;

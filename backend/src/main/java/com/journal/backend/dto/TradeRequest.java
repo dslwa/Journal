@@ -4,6 +4,7 @@ import com.journal.backend.enums.TradeDirection;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.PositiveOrZero;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -34,6 +35,12 @@ public class TradeRequest {
 
     private LocalDateTime closedAt;
     private Double stopLoss;
+    private Double takeProfit;
+
+    @PositiveOrZero(message = "Commission must not be negative")
+    private Double commission;
+
+    private Double swap;
     private UUID playbookId;
     private String notes;
     private String tags;

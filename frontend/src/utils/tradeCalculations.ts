@@ -1,6 +1,9 @@
 import type { Trade } from '@/types';
 
-type PricedTrade = Pick<Trade, 'direction' | 'entryPrice' | 'exitPrice' | 'positionSize' | 'pointValue'>;
+type PricedTrade = Pick<
+  Trade,
+  'direction' | 'entryPrice' | 'exitPrice' | 'positionSize' | 'pointValue' | 'stopLoss' | 'takeProfit' | 'commission' | 'swap'
+>;
 
 /** USD value of a 1.0 price move for one contract. */
 const FUTURES_POINT_VALUES: Record<string, number> = {
@@ -22,11 +25,41 @@ export function isClosedTrade(trade: PricedTrade): boolean {
   return trade.exitPrice != null && trade.entryPrice != null && trade.positionSize != null;
 }
 
-export function calculatePL(trade: PricedTrade): number {
+export function calculateGrossPL(trade: PricedTrade): number {
   if (!isClosedTrade(trade)) return 0;
   const priceDiff = trade.exitPrice! - trade.entryPrice!;
   const signedDiff = trade.direction === 'SHORT' ? -priceDiff : priceDiff;
   return signedDiff * trade.positionSize! * (trade.pointValue ?? 1);
+}
+
+/** Commission and swap together; negative when they reduce the result. */
+export function tradeCosts(trade: PricedTrade): number {
+  return (trade.swap ?? 0) - (trade.commission ?? 0);
+}
+
+/** Net result. Every statistic in the app is based on this one. */
+export function calculatePL(trade: PricedTrade): number {
+  return isClosedTrade(trade) ? calculateGrossPL(trade) + tradeCosts(trade) : 0;
+}
+
+/** Money lost if the stop is hit, before costs. */
+export function initialRisk(trade: PricedTrade): number | null {
+  if (trade.entryPrice == null || trade.stopLoss == null || !trade.positionSize) return null;
+  const risk = Math.abs(trade.entryPrice - trade.stopLoss) * trade.positionSize * (trade.pointValue ?? 1);
+  return risk > 0 ? risk : null;
+}
+
+export function realizedR(trade: PricedTrade): number | null {
+  const risk = initialRisk(trade);
+  return risk && isClosedTrade(trade) ? calculatePL(trade) / risk : null;
+}
+
+/** Reward-to-risk at entry. Null unless stop and target are on opposite sides of the entry. */
+export function plannedR(trade: Pick<Trade, 'entryPrice' | 'stopLoss' | 'takeProfit'>): number | null {
+  const { entryPrice, stopLoss, takeProfit } = trade;
+  if (entryPrice == null || stopLoss == null || takeProfit == null) return null;
+  const r = (takeProfit - entryPrice) / (entryPrice - stopLoss);
+  return Number.isFinite(r) && r > 0 ? r : null;
 }
 
 /**

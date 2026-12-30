@@ -22,6 +22,9 @@ public class TradeResponse {
     private LocalDateTime openedAt;
     private LocalDateTime closedAt;
     private Double stopLoss;
+    private Double takeProfit;
+    private Double commission;
+    private Double swap;
     private UUID playbookId;
     private String playbookTitle;
     private String notes;

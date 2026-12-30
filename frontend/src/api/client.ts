@@ -71,6 +71,10 @@ export default api;
 export const fileUrl = (path: string) =>
   path.startsWith('http') ? path : `${ORIGIN}${path}`;
 
+/** Files need the auth header, so they cannot be used as a plain <img src>. */
+export const apiGetFile = (path: string) =>
+  api.get<Blob>(fileUrl(path), { baseURL: '', responseType: 'blob' });
+
 export const apiLogin = (email: string, password: string) =>
   api.post<{ token: string }>('/auth/login', { email, password });
 

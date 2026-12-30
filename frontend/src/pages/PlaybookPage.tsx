@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { apiListPlaybook, apiCreatePlaybook, apiUpdatePlaybook, apiDeletePlaybook, apiUploadPlaybookImage, fileUrl } from '@/api/client';
+import { apiListPlaybook, apiCreatePlaybook, apiUpdatePlaybook, apiDeletePlaybook, apiUploadPlaybookImage } from '@/api/client';
 import type { Playbook, UUID } from '@/types';
+import AuthImage from '@/components/ui/AuthImage';
 import Layout from '@/components/layout/Layout';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -226,7 +227,7 @@ export default function PlaybookPage() {
               className="bg-panel rounded-xl border border-border-primary overflow-hidden cursor-pointer hover:border-brand/30 transition-colors">
               {pb.imageUrl && (
                 <div className="h-40 overflow-hidden">
-                  <img src={fileUrl(pb.imageUrl)} alt="" className="w-full h-full object-cover"
+                  <AuthImage path={pb.imageUrl} alt="playbook image" className="w-full h-full object-cover"
                     onError={e => { (e.target as HTMLImageElement).parentElement!.style.display = 'none'; }} />
                 </div>
               )}
@@ -272,7 +273,7 @@ export default function PlaybookPage() {
             <div className="p-6">
               {selectedPlaybook.imageUrl && (
                 <div className="rounded-lg overflow-hidden mb-4 max-h-[300px]">
-                  <img src={fileUrl(selectedPlaybook.imageUrl)} alt="" className="w-full object-cover"
+                  <AuthImage path={selectedPlaybook.imageUrl} alt="playbook image" className="w-full object-cover"
                     onError={e => { (e.target as HTMLImageElement).parentElement!.style.display = 'none'; }} />
                 </div>
               )}
@@ -351,7 +352,9 @@ export default function PlaybookPage() {
                   </div>
                 ) : (
                   <div className="relative rounded-lg overflow-hidden">
-                    <img src={form.imageUrl.startsWith('blob:') ? form.imageUrl : fileUrl(form.imageUrl)} alt="Preview" className="w-full max-h-[200px] object-cover" />
+                    {form.imageUrl.startsWith('blob:')
+                      ? <img src={form.imageUrl} alt="Preview" className="w-full max-h-[200px] object-cover" />
+                      : <AuthImage path={form.imageUrl} alt="Preview" className="w-full max-h-[200px] object-cover" />}
                     <button onClick={() => setForm({ ...form, imageUrl: '' })} disabled={uploadingImage}
                       className="absolute top-2 right-2 px-2 py-1 bg-black/60 text-white text-xs rounded hover:bg-black/80">
                       {'\u2715'} Remove

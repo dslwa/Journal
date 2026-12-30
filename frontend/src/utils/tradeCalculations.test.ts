@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { Trade } from '@/types';
 import { calculateMetrics, getEquityCurve } from './analyticsCalculations';
-import { formatCurrency, formatPrice, nowLocal, toLocalInputValue } from './formatters';
-import { calculatePL, calculatePositionSize, suggestPointValue } from './tradeCalculations';
+import { formatCurrency, formatDuration, formatPrice, nowLocal, toLocalInputValue } from './formatters';
+import { calculateGrossPL, calculatePL, calculatePositionSize, plannedR, realizedR, suggestPointValue } from './tradeCalculations';
 
 const trade = (overrides: Partial<Trade> = {}): Trade => ({
   id: '1', ticker: 'AAPL', direction: 'LONG', entryPrice: 100, exitPrice: 110,
@@ -20,6 +20,26 @@ describe('calculatePL', () => {
   });
   it('is zero for an open trade', () => {
     expect(calculatePL(trade({ exitPrice: null }))).toBe(0);
+  });
+});
+
+describe('costs and R', () => {
+  const costly = trade({ commission: 7, swap: -3, stopLoss: 95 });
+  it('subtracts commission and adds signed swap', () => {
+    expect(calculateGrossPL(costly)).toBe(100);
+    expect(calculatePL(costly)).toBe(90);
+    expect(calculatePL({ ...costly, exitPrice: null })).toBe(0);
+  });
+  it('measures the net result against initial risk', () => {
+    expect(realizedR(costly)).toBeCloseTo(1.8);
+    expect(realizedR(trade())).toBeNull();
+    expect(realizedR({ ...costly, exitPrice: null })).toBeNull();
+  });
+  it('plans R for both directions and rejects a target on the wrong side', () => {
+    expect(plannedR({ entryPrice: 100, stopLoss: 95, takeProfit: 110 })).toBe(2);
+    expect(plannedR({ entryPrice: 100, stopLoss: 105, takeProfit: 90 })).toBe(2);
+    expect(plannedR({ entryPrice: 100, stopLoss: 95, takeProfit: 90 })).toBeNull();
+    expect(plannedR({ entryPrice: 100, stopLoss: 100, takeProfit: 110 })).toBeNull();
   });
 });
 
@@ -67,6 +87,12 @@ describe('formatters', () => {
   it('keeps local time unshifted', () => {
     expect(nowLocal(new Date(2026, 3, 12, 9, 5))).toBe('2026-04-12T09:05');
     expect(toLocalInputValue('2026-04-12T09:05:00')).toBe('2026-04-12T09:05');
+  });
+  it('formats durations', () => {
+    expect(formatDuration('2026-01-05T10:00:00', '2026-01-05T10:07:00')).toBe('7m');
+    expect(formatDuration('2026-01-05T10:00:00', '2026-01-05T12:30:00')).toBe('2h 30m');
+    expect(formatDuration('2026-01-05T10:00:00', '2026-01-07T13:00:00')).toBe('2d 3h');
+    expect(formatDuration('2026-01-05T10:00:00', null)).toBe('–');
   });
   it('formats money and prices', () => {
     expect(formatCurrency(-1234.5)).toBe('-$1,234.50');

@@ -4,6 +4,8 @@ export interface Column<T> {
   id: string;
   label: string;
   numeric?: boolean;
+  /** Extra classes for the header and cells, e.g. to hide the column on narrow screens. */
+  className?: string;
   /** Makes the column sortable. */
   sortValue?: (row: T) => string | number;
   render: (row: T) => ReactNode;
@@ -49,7 +51,7 @@ export default function DataTable<T>({ columns, rows, rowKey, defaultSort, onRow
               return (
                 <th
                   key={column.id}
-                  className={`px-2.5 py-2 ${edge} font-medium text-slate-400 whitespace-nowrap ${column.numeric ? 'text-right' : 'text-left'}`}
+                  className={`px-2.5 py-2 ${edge} font-medium text-slate-400 whitespace-nowrap ${column.numeric ? 'text-right' : 'text-left'} ${column.className ?? ''}`}
                   aria-sort={active ? (sort.desc ? 'descending' : 'ascending') : undefined}
                 >
                   {column.sortValue ? (
@@ -72,7 +74,7 @@ export default function DataTable<T>({ columns, rows, rowKey, defaultSort, onRow
               {columns.map(column => (
                 <td
                   key={column.id}
-                  className={`px-2.5 py-1.5 ${edge} text-slate-300 whitespace-nowrap ${column.numeric ? 'text-right font-mono' : ''}`}
+                  className={`px-2.5 py-1.5 ${edge} text-slate-300 whitespace-nowrap ${column.numeric ? 'text-right font-mono' : ''} ${column.className ?? ''}`}
                 >
                   {column.render(row)}
                 </td>

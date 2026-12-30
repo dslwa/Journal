@@ -1,5 +1,5 @@
 import type { Trade } from '@/types';
-import { calculatePL, isClosedTrade } from './tradeCalculations';
+import { calculatePL, isClosedTrade, realizedR } from './tradeCalculations';
 
 export interface PLPoint {
   label: string;
@@ -73,10 +73,6 @@ export function topAndBottom(points: PLPoint[], limit: number): PLPoint[] {
 
 /** Mean result in units of initial risk, over closed trades that have a stop loss. */
 export function averageR(trades: Trade[]): number | null {
-  const results = trades.flatMap(t => {
-    if (!isClosedTrade(t) || t.stopLoss == null) return [];
-    const risk = Math.abs(t.entryPrice! - t.stopLoss) * t.positionSize! * (t.pointValue ?? 1);
-    return risk > 0 ? [calculatePL(t) / risk] : [];
-  });
+  const results = trades.map(realizedR).filter(r => r != null);
   return results.length ? results.reduce((sum, r) => sum + r, 0) / results.length : null;
 }

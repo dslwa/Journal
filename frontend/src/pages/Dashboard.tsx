@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { apiDeleteTrade, apiListTrades, apiMe, apiUpdateBalance } from '@/api/client';
+import { Link, useNavigate } from 'react-router-dom';
+import { apiListTrades, apiMe, apiUpdateBalance } from '@/api/client';
 import MetricList from '@/components/dashboard/MetricList';
 import MonthCalendar from '@/components/dashboard/MonthCalendar';
 import { CumulativeChart, PLBars } from '@/components/dashboard/PLCharts';
@@ -11,34 +12,28 @@ import PLBadge from '@/components/ui/PLBadge';
 import ResizablePanel from '@/components/ui/ResizablePanel';
 import TradeModal from '@/components/ui/TradeModal';
 import { useToast } from '@/contexts/ToastContext';
-import type { MeResponse, Trade, UUID } from '@/types';
+import type { MeResponse, Trade } from '@/types';
 import { calculateMetrics } from '@/utils/analyticsCalculations';
 import {
   cumulativePL, plByDay, plByHour, plByTag, plByTicker, plByWeekday, resultDay, topAndBottom,
 } from '@/utils/dashboardStats';
-import { formatPrice } from '@/utils/formatters';
-import { calculatePL, isClosedTrade, isShortTrade } from '@/utils/tradeCalculations';
+import { formatDuration, formatPrice } from '@/utils/formatters';
+import { calculatePL, isClosedTrade, isShortTrade, realizedR } from '@/utils/tradeCalculations';
 
 const COLUMNS: Column<Trade>[] = [
   { id: 'date', label: 'Date', sortValue: t => t.openedAt, render: t => <span className="font-mono text-slate-400">{t.openedAt.slice(0, 16).replace('T', ' ')}</span> },
-  {
-    id: 'ticker', label: 'Ticker', sortValue: t => t.ticker,
-    render: t => {
-      const files = t.attachments?.length ?? 0;
-      return (
-        <>
-          <button className="font-medium text-slate-100">{t.ticker}</button>
-          {files > 0 && <span className="ml-2 text-xs text-slate-500">{files} {files === 1 ? 'file' : 'files'}</span>}
-        </>
-      );
-    },
-  },
+  { id: 'ticker', label: 'Ticker', sortValue: t => t.ticker, render: t => <Link className="font-medium text-slate-100" to={`/trades/${t.id}`}>{t.ticker}</Link> },
   { id: 'pl', label: 'P&L', numeric: true, sortValue: calculatePL, render: t => (isClosedTrade(t) ? <PLBadge amount={calculatePL(t)} /> : 'Open') },
+  { id: 'r', label: 'R', numeric: true, sortValue: t => realizedR(t) ?? -Infinity, render: t => realizedR(t)?.toFixed(2) ?? '–' },
   { id: 'direction', label: 'Direction', sortValue: t => t.direction, render: t => (isShortTrade(t) ? 'Short' : 'Long') },
-  { id: 'playbook', label: 'Playbook', sortValue: t => t.playbookTitle ?? '', render: t => <span className="block max-w-32 truncate" title={t.playbookTitle ?? undefined}>{t.playbookTitle ?? '–'}</span> },
   { id: 'size', label: 'Size', numeric: true, sortValue: t => t.positionSize ?? 0, render: t => t.positionSize?.toLocaleString('en-US') ?? '–' },
   { id: 'entry', label: 'Entry', numeric: true, render: t => formatPrice(t.entryPrice) },
   { id: 'exit', label: 'Exit', numeric: true, render: t => formatPrice(t.exitPrice) },
+  {
+    id: 'duration', label: 'Held', numeric: true, className: 'hidden 2xl:table-cell',
+    sortValue: t => (t.closedAt ? Date.parse(t.closedAt) - Date.parse(t.openedAt) : -1), render: t => formatDuration(t.openedAt, t.closedAt),
+  },
+  { id: 'playbook', label: 'Playbook', className: 'hidden min-[1700px]:table-cell', sortValue: t => t.playbookTitle ?? '', render: t => <span className="block max-w-32 truncate" title={t.playbookTitle ?? undefined}>{t.playbookTitle ?? '–'}</span> },
 ];
 
 const inputCls = `h-8 bg-panel border border-border-primary text-slate-100 px-2.5 rounded-md text-[13px]
@@ -50,10 +45,10 @@ export default function Dashboard() {
   const [me, setMe] = useState<MeResponse | null>(null);
   const [trades, setTrades] = useState<Trade[]>([]);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
-  const [opened, setOpened] = useState<Trade | undefined>();
   const [newOpen, setNewOpen] = useState(false);
   const [balanceModalOpen, setBalanceModalOpen] = useState(false);
   const { showToast } = useToast();
+  const navigate = useNavigate();
 
   // Apply to the whole dashboard
   const [from, setFrom] = useState('');
@@ -104,12 +99,6 @@ export default function Dashboard() {
       (!day || resultDay(t) === day) &&
       (!query || [t.ticker, t.notes, t.tags].some(text => text?.toLowerCase().includes(query))));
   }, [scoped, search, day]);
-
-  // TradeModal asks for confirmation and reports the save result itself
-  const onDeleted = async (id: UUID) => {
-    try { await apiDeleteTrade(id); setOpened(undefined); await reload(); showToast('Trade deleted'); }
-    catch { showToast('Failed to delete trade', 'error'); }
-  };
 
   const updateBalance = async (newBalance: number) => {
     const res = await apiUpdateBalance(newBalance);
@@ -198,22 +187,13 @@ export default function Dashboard() {
               </div>
               <div className="min-h-0 flex-1">
                 <DataTable fill columns={COLUMNS} rows={rows} rowKey={t => t.id} defaultSort="date"
-                  onRowClick={setOpened} emptyText="No trades match these filters." />
+                  onRowClick={t => navigate(`/trades/${t.id}`)} emptyText="No trades match these filters." />
               </div>
             </div>
           </div>
         )}
       </div>
 
-      {opened && (
-        <TradeModal
-          trade={opened}
-          onClose={() => setOpened(undefined)}
-          onSaved={reload}
-          onDeleted={onDeleted}
-          currentBalance={balance}
-        />
-      )}
       {newOpen && (
         <TradeModal onClose={() => setNewOpen(false)} onSaved={reload} currentBalance={balance} />
       )}
