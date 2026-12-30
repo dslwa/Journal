@@ -1,6 +1,7 @@
 import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios';
+import type { ImportedTrade } from '@/utils/forexTesterImport';
 import type {
-  Trade, Playbook, Attachment, UUID, JournalEntry,
+  Account, Trade, Playbook, Attachment, UUID, JournalEntry,
   MacroEvent, AdminUser, SystemStats, SystemConfigEntry,
   MeResponse, PriceResponse, LongTermEntry,
 } from '@/types';
@@ -91,6 +92,16 @@ export const apiMe = () => api.get<MeResponse>('/me');
 
 export const apiUpdateBalance = (initialBalance: number) =>
   api.put<MeResponse>('/users/balance', { initialBalance });
+
+export const apiListAccounts = () => api.get<Account[]>('/accounts');
+
+export const apiUpdateAccountBalance = (id: UUID, initialBalance: number) =>
+  api.put<Account>(`/accounts/${id}/balance`, { initialBalance });
+
+export const apiDeleteAccount = (id: UUID) => api.delete(`/accounts/${id}`);
+
+export const apiImportTrades = (dto: { accountName: string; initialBalance: number; trades: ImportedTrade[] }) =>
+  api.post<{ account: Account; imported: number; skipped: number }>('/accounts/import', dto);
 
 export const apiListTrades = () => api.get<Trade[]>('/trades');
 

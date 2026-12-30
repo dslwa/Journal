@@ -5,6 +5,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Size;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -13,7 +14,14 @@ import java.util.UUID;
 @Data
 public class TradeRequest {
 
+    /** Used when creating a trade; an existing trade never changes account. */
+    private UUID accountId;
+
+    @Size(max = 100)
+    private String externalId;
+
     @NotBlank(message = "Ticker is required")
+    @Size(max = 20, message = "Ticker is too long")
     private String ticker;
 
     @NotNull(message = "Direction is required")

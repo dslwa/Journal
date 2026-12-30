@@ -22,6 +22,8 @@ type Props = {
   onSaved: (t: Trade) => void | Promise<void>;
   onDeleted?: (id: UUID) => void;
   currentBalance?: number;
+  /** Account a new trade is added to; the main one when empty */
+  accountId?: UUID | null;
 };
 
 type Editable = Omit<Trade, 'id' | 'attachments'> & { id?: UUID };
@@ -29,7 +31,7 @@ type Editable = Omit<Trade, 'id' | 'attachments'> & { id?: UUID };
 const inputCls = `w-full bg-surface border border-border-primary text-slate-100 px-3 py-2.5
   rounded-lg text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/15 placeholder:text-slate-500`;
 
-export default function TradeModal({ trade, onClose, onSaved, onDeleted, currentBalance = 10000 }: Props) {
+export default function TradeModal({ trade, onClose, onSaved, onDeleted, currentBalance = 10000, accountId = null }: Props) {
   const isNew = !trade?.id;
   const { showToast } = useToast();
   const { confirm } = useConfirm();
@@ -109,6 +111,7 @@ export default function TradeModal({ trade, onClose, onSaved, onDeleted, current
     setBusy(true);
     try {
       const payload = {
+        ...(isNew && { accountId }),
         ticker: data.ticker, direction: data.direction,
         entryPrice: data.entryPrice, exitPrice: data.exitPrice,
         positionSize: data.positionSize, pointValue: data.pointValue, openedAt: data.openedAt, closedAt: data.closedAt,

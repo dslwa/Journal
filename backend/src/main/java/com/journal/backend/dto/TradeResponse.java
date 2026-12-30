@@ -13,6 +13,7 @@ import java.util.UUID;
 public class TradeResponse {
 
     private UUID id;
+    private UUID accountId;
     private String ticker;
     private String direction;
     private Double entryPrice;

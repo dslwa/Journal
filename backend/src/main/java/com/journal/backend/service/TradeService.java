@@ -9,6 +9,7 @@ import com.journal.backend.model.Playbook;
 import com.journal.backend.model.Trade;
 import com.journal.backend.model.TradeAttachment;
 import com.journal.backend.model.User;
+import com.journal.backend.repository.AccountRepository;
 import com.journal.backend.repository.PlaybookRepository;
 import com.journal.backend.repository.TradeAttachmentRepository;
 import com.journal.backend.repository.TradeRepository;
@@ -29,6 +30,7 @@ public class TradeService {
 
     private final TradeRepository tradeRepository;
     private final UserRepository userRepository;
+    private final AccountRepository accountRepository;
     private final PlaybookRepository playbookRepository;
     private final TradeAttachmentRepository attachmentRepository;
     private final TradeMapper tradeMapper;
@@ -48,6 +50,10 @@ public class TradeService {
         User user = getUser(email);
         Playbook playbook = resolvePlaybook(request.getPlaybookId());
         Trade trade = tradeMapper.toEntity(user, request, playbook);
+        if (request.getAccountId() != null) {
+            trade.setAccount(accountRepository.findByIdAndUserId(request.getAccountId(), user.getId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Account", request.getAccountId())));
+        }
         return tradeMapper.toResponse(tradeRepository.save(trade));
     }
 

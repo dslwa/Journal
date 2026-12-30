@@ -37,6 +37,7 @@ Stop everything with `docker compose down`.
 | Journal | Daily entries and lessons learned |
 | Playbook | Setups, rules and checklists |
 | Long Term | Themes, watchlist, goals and reviews |
+| Import | Trade history from Forex Tester Online (XLSX or CSV), kept in a separate account |
 | Admin | User management, statistics and configuration (admin role only) |
 
 ### How P&L is calculated
@@ -54,6 +55,12 @@ Point value is what a 1.0 price move is worth in USD for one unit of size: 1 for
 New trades get it filled in for common US futures, USD forex pairs and stocks. Any other ticker defaults to 1, so check it for instruments such as options or non-US contracts. Crosses such as EURJPY have to be entered by hand.
 
 Trade times are stored as local time without a time zone.
+
+### Importing from Forex Tester Online
+
+Export the trade history from the terminal and open the file on the Import page. Each project goes into its own account with its own starting balance, so backtests never mix with your main trades. Importing a newer export of the same project adds only the new trades; trades already imported are not updated.
+
+The export contains only the final stop loss. If a trade's comment has `INITIAL_SL=46` (distance in ticks), that is used as the original stop. Otherwise a stop at or past the entry is dropped and the trade has no R.
 
 ## Development
 
@@ -110,6 +117,8 @@ The frontend image needs `BACKEND_URL`, the address nginx proxies API requests t
 | `PUT /api/users/balance` | Set the starting balance |
 | `/api/trades` | Trades (CRUD) |
 | `/api/trades/{id}/attachments` | Trade screenshots |
+| `/api/accounts` | Accounts: list, set balance, delete |
+| `POST /api/accounts/import` | Add trades to an account |
 | `/api/playbooks` | Playbooks (CRUD) |
 | `POST /api/playbooks/{id}/image` | Playbook image |
 | `/api/journal` | Journal entries |

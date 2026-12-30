@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { apiDeleteTrade, apiListTrades, apiMe, apiUpdateTrade } from '@/api/client';
+import { apiDeleteTrade, apiListAccounts, apiListTrades, apiMe, apiUpdateTrade } from '@/api/client';
 import { CumulativeChart } from '@/components/dashboard/PLCharts';
 import Layout from '@/components/layout/Layout';
 import ReviewForm from '@/components/trade/ReviewForm';
@@ -10,7 +10,7 @@ import PLBadge from '@/components/ui/PLBadge';
 import TradeModal from '@/components/ui/TradeModal';
 import { useConfirm } from '@/contexts/ConfirmContext';
 import { useToast } from '@/contexts/ToastContext';
-import type { Trade, UUID } from '@/types';
+import type { Account, Trade, UUID } from '@/types';
 import { calculateMetrics } from '@/utils/analyticsCalculations';
 import { cumulativePL, resultDay } from '@/utils/dashboardStats';
 import { formatCurrency, formatDuration, formatPrice, formatR } from '@/utils/formatters';
@@ -26,11 +26,13 @@ export default function TradePage() {
   const { id } = useParams();
   const [trades, setTrades] = useState<Trade[] | null>(null);
   const [initialBalance, setInitialBalance] = useState(10000);
+  const [accounts, setAccounts] = useState<Account[]>([]);
   const [failed, setFailed] = useState(false);
 
   const reload = useCallback(() =>
-    Promise.all([apiListTrades(), apiMe()])
-      .then(([t, m]) => {
+    Promise.all([apiListTrades(), apiMe(), apiListAccounts()])
+      .then(([t, m, a]) => {
+        setAccounts(a.data);
         setTrades(t.data);
         setInitialBalance(m.data.initialBalance ?? 10000);
         setFailed(false);
@@ -52,12 +54,15 @@ export default function TradePage() {
     );
   }
 
+  const account = accounts.find(a => a.id === trade.accountId);
+  const siblings = trades.filter(t => (t.accountId ?? null) === (trade.accountId ?? null));
+
   return (
     <Details
       key={trade.id}
       trade={trade}
-      trades={trades}
-      balance={initialBalance + calculateMetrics(trades).totalPL}
+      trades={siblings}
+      balance={(account?.initialBalance ?? initialBalance) + calculateMetrics(siblings).totalPL}
       onChanged={reload}
     />
   );

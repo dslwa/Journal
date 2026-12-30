@@ -71,6 +71,7 @@ public class TradeMapper {
     public TradeResponse toResponse(Trade trade) {
         return TradeResponse.builder()
                 .id(trade.getId())
+                .accountId(trade.getAccount() != null ? trade.getAccount().getId() : null)
                 .ticker(trade.getTicker())
                 .direction(trade.getDirection().name())
                 .entryPrice(trade.getEntryPrice())

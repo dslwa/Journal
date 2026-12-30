@@ -61,7 +61,7 @@ export default function MonthCalendar({ days, selected, onSelect }: Props) {
             >
               <span className={`text-[11px] ${date === today ? 'font-semibold text-slate-100 underline underline-offset-2' : 'text-slate-400'}`}>{day}</span>
               {pl != null && (
-                <span className="w-full truncate text-left font-mono text-[10px] text-slate-100">{compactMoney(pl)}</span>
+                <span className="w-full truncate text-left font-mono text-[10px] text-slate-100">{compactAmount(pl)}</span>
               )}
             </button>
           );
@@ -71,8 +71,8 @@ export default function MonthCalendar({ days, selected, onSelect }: Props) {
   );
 }
 
-function compactMoney(amount: number): string {
+function compactAmount(amount: number): string {
   const value = Math.abs(amount);
   const text = value >= 1000 ? `${(value / 1000).toFixed(1)}k` : value.toFixed(0);
-  return `${amount < 0 ? '-' : ''}$${text}`;
+  return `${amount < 0 ? '-' : ''}${text}`;
 }

@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { apiListTrades, apiMe, apiUpdateBalance } from '@/api/client';
 import MetricList from '@/components/dashboard/MetricList';
 import MonthCalendar from '@/components/dashboard/MonthCalendar';
 import { CumulativeChart, PLBars } from '@/components/dashboard/PLCharts';
 import Layout from '@/components/layout/Layout';
+import AccountSelect from '@/components/ui/AccountSelect';
 import BalanceModal from '@/components/ui/BalanceModal';
 import Button from '@/components/ui/Button';
 import DataTable, { type Column } from '@/components/ui/DataTable';
@@ -12,7 +12,8 @@ import PLBadge from '@/components/ui/PLBadge';
 import ResizablePanel from '@/components/ui/ResizablePanel';
 import TradeModal from '@/components/ui/TradeModal';
 import { useToast } from '@/contexts/ToastContext';
-import type { MeResponse, Trade } from '@/types';
+import { useAccountTrades } from '@/hooks/useAccountTrades';
+import type { Trade } from '@/types';
 import { calculateMetrics } from '@/utils/analyticsCalculations';
 import {
   cumulativePL, plByDay, plByHour, plByTag, plByTicker, plByWeekday, resultDay, topAndBottom,
@@ -42,9 +43,7 @@ const inputCls = `h-8 bg-panel border border-border-primary text-slate-100 px-2.
 const MAX_BARS = 10;
 
 export default function Dashboard() {
-  const [me, setMe] = useState<MeResponse | null>(null);
-  const [trades, setTrades] = useState<Trade[]>([]);
-  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const { status, trades, initialBalance, accounts, accountId, selectAccount, updateBalance, reload } = useAccountTrades();
   const [newOpen, setNewOpen] = useState(false);
   const [balanceModalOpen, setBalanceModalOpen] = useState(false);
   const { showToast } = useToast();
@@ -58,22 +57,6 @@ export default function Dashboard() {
   const [search, setSearch] = useState('');
   const [day, setDay] = useState<string | null>(null);
 
-  const reload = async () => {
-    try {
-      const [m, t] = await Promise.all([apiMe(), apiListTrades()]);
-      setMe(m.data);
-      setTrades(t.data);
-      setStatus('ready');
-    } catch {
-      setStatus(s => (s === 'ready' ? s : 'error'));
-      showToast('Failed to load trades', 'error');
-    }
-  };
-
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- load once on mount
-  useEffect(() => { reload(); }, []);
-
-  const initialBalance = me?.initialBalance ?? 10000;
   const balance = useMemo(() => initialBalance + calculateMetrics(trades).totalPL, [trades, initialBalance]);
 
   const scoped = useMemo(() => trades.filter(t => {
@@ -100,9 +83,8 @@ export default function Dashboard() {
       (!query || [t.ticker, t.notes, t.tags].some(text => text?.toLowerCase().includes(query))));
   }, [scoped, search, day]);
 
-  const updateBalance = async (newBalance: number) => {
-    const res = await apiUpdateBalance(newBalance);
-    setMe(res.data);
+  const saveBalance = async (value: number) => {
+    await updateBalance(value);
     showToast('Balance updated');
   };
 
@@ -114,7 +96,9 @@ export default function Dashboard() {
     <Layout flush>
       <div className="flex flex-col xl:h-screen">
         <header className="flex min-h-14 shrink-0 flex-wrap items-center gap-2 border-b border-border-primary bg-panel px-4 py-2">
-          <h1 className="mr-auto text-base font-semibold text-slate-100">Trades</h1>
+          <h1 className="text-base font-semibold text-slate-100">Trades</h1>
+          <AccountSelect accounts={accounts} value={accountId} onChange={id => changeScope(() => selectAccount(id))} />
+          <div className="mr-auto" />
           {scopeActive && (
             <Button variant="ghost" className="py-1"
               onClick={() => changeScope(() => { setFrom(''); setTo(''); setDirection('all'); })}>
@@ -141,7 +125,7 @@ export default function Dashboard() {
           <div className="flex flex-1 items-center justify-center gap-3 py-24 text-slate-400">
             {status === 'loading'
               ? <><div className="spinner" /> Loading trades</>
-              : <>Could not load trades. <Button onClick={() => { setStatus('loading'); reload(); }}>Try again</Button></>}
+              : <>Could not load trades. <Button onClick={reload}>Try again</Button></>}
           </div>
         ) : trades.length === 0 ? (
           <div className="flex-1 py-24 text-center">
@@ -195,13 +179,13 @@ export default function Dashboard() {
       </div>
 
       {newOpen && (
-        <TradeModal onClose={() => setNewOpen(false)} onSaved={reload} currentBalance={balance} />
+        <TradeModal onClose={() => setNewOpen(false)} onSaved={reload} currentBalance={balance} accountId={accountId} />
       )}
       {balanceModalOpen && (
         <BalanceModal
           currentBalance={initialBalance}
           onClose={() => setBalanceModalOpen(false)}
-          onSave={updateBalance}
+          onSave={saveBalance}
         />
       )}
     </Layout>

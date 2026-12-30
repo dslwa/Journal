@@ -14,6 +14,7 @@ import './index.css';
 // Lazy-loaded pages (heavy deps: recharts, react-markdown)
 const Dashboard = React.lazy(() => import('./pages/Dashboard'));
 const TradePage = React.lazy(() => import('./pages/TradePage'));
+const ImportPage = React.lazy(() => import('./pages/ImportPage'));
 const ForgotPasswordPage = React.lazy(() => import('./pages/ForgotPasswordPage'));
 const ResetPasswordPage = React.lazy(() => import('./pages/ResetPasswordPage'));
 const CalendarPage = React.lazy(() => import('./pages/CalendarPage'));
@@ -55,6 +56,7 @@ createRoot(document.getElementById('root')!).render(
                   <Route path="/reset-password" element={<ResetPasswordPage />} />
                   <Route path="/dashboard" element={<ProtectedPage><Dashboard /></ProtectedPage>} />
                   <Route path="/trades/:id" element={<ProtectedPage><TradePage /></ProtectedPage>} />
+                  <Route path="/import" element={<ProtectedPage><ImportPage /></ProtectedPage>} />
                   <Route path="/calendar" element={<ProtectedPage><CalendarPage /></ProtectedPage>} />
                   <Route path="/analytics" element={<ProtectedPage><AnalyticsPage /></ProtectedPage>} />
                   <Route path="/journal" element={<ProtectedPage><JournalPage /></ProtectedPage>} />

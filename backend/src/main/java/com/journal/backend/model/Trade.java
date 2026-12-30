@@ -22,6 +22,15 @@ public class Trade {
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
+    /** Null for the user's main account. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "account_id")
+    private Account account;
+
+    /** Id from the imported file, unique within the account. */
+    @Column(name = "external_id", length = 100)
+    private String externalId;
+
     @Column(nullable = false, length = 20)
     private String ticker;
 
