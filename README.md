@@ -1,192 +1,119 @@
 # Trading Journal
 
-Trading Journal to aplikacja do prowadzenia dziennika tradera z modułami dla transakcji, analityki, journalu, playbooków, kalendarza makro i planowania długoterminowego.
+A web app for logging trades and reviewing how you trade: P&L and statistics, daily journal entries, playbooks, a macro calendar and long-term planning.
 
-## Co Jest W Środku
+## Quick start
 
-- `Trades` do zapisywania i edycji transakcji
-- `Analytics` z equity curve, win rate, profit factor i drawdown
-- `Journal` do dziennych wpisów i review procesu
-- `Playbook` do opisywania setupów, checklist i zasad
-- `Long Term` do themes, watchlist, goals i review
-- `Calendar` z wydarzeniami makro
-- załączniki do trade'ów oraz upload obrazów do playbooków
-
-## Wymagania
-
-- Docker
-- Docker Compose
-
-## Quick Start
+You need Docker with Docker Compose.
 
 ```bash
 ./start.sh
 ```
 
-Alternatywnie:
+This runs `docker compose up --build`. Once it is up:
 
-```bash
-docker compose up --build
-```
+| Service | Address |
+|---------|---------|
+| Frontend | http://localhost:5173 |
+| Backend API | http://localhost:8080 |
+| PostgreSQL | `localhost:5443`, database `journal_db`, user and password `postgres` |
 
-Po starcie:
-
-- Frontend: `http://localhost:5173`
-- Backend API: `http://localhost:8080`
-- PostgreSQL: `localhost:5443`
-  user: `postgres`
-  password: `postgres`
-  database: `journal_db`
-
-## Lokalne Demo
-
-Domyślny profil to `dev`, więc lokalnie ładują się standardowe migracje oraz dev-seedy z [backend/src/main/resources/db/dev](/home/danie/Journal/backend/src/main/resources/db/dev).
-
-Demo konto lokalne:
+Sign in with the demo account, which comes with sample trades, playbooks and journal entries:
 
 - email: `demo@local.dev`
-- hasło: `demo12345`
+- password: `demo12345`
 
-To konto jest seedowane tylko dla środowiska developerskiego i ma przykładowe:
+Stop everything with `docker compose down`.
 
-- playbooki
-- transakcje
-- wpisy journalowe
-- wpisy `Long Term`
-- wydarzenia makro
+## Features
 
-Jeśli dodasz nową migrację albo seed i chcesz odświeżyć kontenery:
+| View | What it does |
+|------|--------------|
+| Trades | Trade log with balance, equity curve, filters and screenshots |
+| Chart | Embedded TradingView chart |
+| Analytics | Win rate, profit factor, drawdown, results by weekday, tag and strategy |
+| Calendar | Daily results alongside macro events |
+| Journal | Daily entries and lessons learned |
+| Playbook | Setups, rules and checklists |
+| Long Term | Themes, watchlist, goals and reviews |
+| Admin | User management, statistics and configuration (admin role only) |
 
-```bash
-docker compose up --build
+### How P&L is calculated
+
+```text
+P&L = (exit - entry) × position size × point value     (sign flipped for shorts)
 ```
 
-Jeśli chcesz uruchomić projekt w tle:
+Point value is what a 1.0 price move is worth in USD for one unit of size: 1 for shares, 20 for NQ, 50 for ES. For pairs quoted in another currency it is the conversion rate to USD, so 1/rate for USDJPY.
+
+New trades get it filled in for common US futures, USD forex pairs and stocks. Any other ticker defaults to 1, so check it for instruments such as options or non-US contracts. Crosses such as EURJPY have to be entered by hand.
+
+Trade times are stored as local time without a time zone.
+
+## Development
+
+Requirements: Java 21+, Node.js 22 and Docker for the database.
 
 ```bash
-docker compose up --build -d
+docker compose up -d db
+
+cd backend && sh mvnw spring-boot:run
+
+cd frontend && npm ci && npm run dev
 ```
 
-Zatrzymanie:
+Vite proxies `/api` and `/files` to `http://localhost:8080`. Set `BACKEND_URL` to use another address.
+
+### Tests
 
 ```bash
-docker compose down
+cd frontend && npm test
+cd backend && sh mvnw test    # needs the database running
 ```
 
-## Profile Środowisk
+### Migrations
 
-Aplikacja używa profili Springa: `dev` i `prod`.
+Flyway migrations live in `backend/src/main/resources/db/migration`. The `dev` profile also loads the demo data from `db/dev`.
 
-### Dev
+## Configuration
 
-- profil domyślny
-- konfiguracja w [application-dev.properties](/home/danie/Journal/backend/src/main/resources/application-dev.properties)
-- Flyway ładuje:
-  - `classpath:db/migration`
-  - `classpath:db/dev`
-- lokalne demo działa bez dodatkowej konfiguracji
+The backend has two Spring profiles. `dev` is the default and needs no setup. The Docker image defaults to `prod`, which reads these variables:
 
-### Prod
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `DATABASE_URL` | yes | `jdbc:postgresql://host:port/dbname` |
+| `DATABASE_USERNAME` | yes | Database user |
+| `DATABASE_PASSWORD` | yes | Database password |
+| `JWT_SECRET` | yes | At least 32 characters |
+| `FRONTEND_URL` | yes | Public frontend URL |
+| `JWT_EXPIRATION_MS` | no | Token lifetime, 24 hours by default |
+| `ADMIN_USERNAME` | no | User who gets the admin role |
+| `APP_UPLOAD_DIR` | no | Upload directory, `/app/uploads` by default |
+| `FINNHUB_API_KEY` | no | Stock prices |
+| `EXCHANGERATE_API_KEY` | no | Forex prices |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` | no | Mail server for password resets |
 
-Na serwerze ustaw:
+The frontend image needs `BACKEND_URL`, the address nginx proxies API requests to.
 
-| Variable | Description |
+## API
+
+`POST /api/auth/register`, `/login`, `/forgot-password` and `/reset-password` are public. Everything below needs an `Authorization: Bearer <token>` header.
+
+| Endpoint | Description |
 |----------|-------------|
-| `SPRING_PROFILES_ACTIVE` | `prod` |
-| `DATABASE_URL` | `jdbc:postgresql://host:port/dbname` |
-| `DATABASE_USERNAME` | Database user |
-| `DATABASE_PASSWORD` | Database password |
-| `JWT_SECRET` | Minimum 32 znaki |
-| `JWT_EXPIRATION_MS` | TTL tokena JWT |
-| `FRONTEND_URL` | URL frontendu używany przez backend |
-| `APP_UPLOAD_DIR` | Katalog uploadów |
-| `FINNHUB_API_KEY` | Klucz API Finnhub |
-| `FMP_API_KEY` | Klucz API Financial Modeling Prep |
-| `SMTP_HOST` | Host SMTP |
-| `SMTP_PORT` | Port SMTP |
-| `SMTP_USERNAME` | Login SMTP |
-| `SMTP_PASSWORD` | Hasło lub API key SMTP |
+| `GET /api/me` | Current user |
+| `PUT /api/users/balance` | Set the starting balance |
+| `/api/trades` | Trades (CRUD) |
+| `/api/trades/{id}/attachments` | Trade screenshots |
+| `/api/playbooks` | Playbooks (CRUD) |
+| `POST /api/playbooks/{id}/image` | Playbook image |
+| `/api/journal` | Journal entries |
+| `GET /api/macro-events` | Macro events |
+| `/api/long-term` | Long-term entries (CRUD) |
+| `GET /api/market/price/{symbol}` | Current price of a stock or forex pair |
 
-## Główne Widoki
+## Tech stack
 
-| View | Purpose |
-|------|---------|
-| `Trades` | historia trade'ów, CRUD, attachments |
-| `Analytics` | metryki, equity curve, statystyki po dniach/tagach/strategiach |
-| `Journal` | wpisy dzienne i review procesu |
-| `Playbook` | strategie, checklisty, opisy setupów, obrazy |
-| `Long Term` | themes, watchlist, goals, review |
-| `Calendar` | wydarzenia makro |
-
-## Główne Endpointy API
-
-### Public
-
-| Method | Endpoint | Notes |
-|--------|----------|-------|
-| `POST` | `/api/auth/register` | rejestracja |
-| `POST` | `/api/auth/login` | logowanie |
-| `POST` | `/api/auth/forgot-password` | rozpoczęcie resetu hasła |
-| `POST` | `/api/auth/reset-password` | ustawienie nowego hasła |
-
-### Protected
-
-Wszystkie poniższe endpointy wymagają nagłówka:
-
-```text
-Authorization: Bearer <token>
-```
-
-| Method | Endpoint | Notes |
-|--------|----------|-------|
-| `GET` | `/api/me` | dane zalogowanego użytkownika |
-| `PUT` | `/api/users/balance` | aktualizacja initial balance |
-| `GET/POST/PUT/DELETE` | `/api/trades` | CRUD transakcji |
-| `GET/POST/DELETE` | `/api/trades/{id}/attachments` | załączniki do trade'a |
-| `GET/POST/PUT/DELETE` | `/api/playbooks` | CRUD playbooków |
-| `GET/POST/PUT/DELETE` | `/api/playbook` | alias kompatybilności dla playbooków |
-| `POST` | `/api/playbooks/{id}/image` | upload obrazu playbooka |
-| `GET/POST/PUT/DELETE` | `/api/journal` | journal entries |
-| `GET` | `/api/macro-events` | lista wydarzeń makro |
-| `GET/POST/PUT/DELETE` | `/api/long-term` | planning długoterminowy |
-| `GET` | `/api/market/price/{symbol}` | podgląd ceny instrumentu |
-
-## Dostęp Do Bazy
-
-```bash
-docker exec -it journal-db psql -U postgres -d journal_db
-```
-
-## Struktura Projektu
-
-```text
-backend/
-├── src/main/java/com/journal/backend/
-│   ├── controller/      # REST endpoints
-│   ├── service/         # logika biznesowa
-│   ├── repository/      # Spring Data JPA
-│   ├── model/           # encje JPA
-│   ├── dto/             # request/response DTOs
-│   ├── mapper/          # mapowanie entity <-> DTO
-│   ├── enums/           # enumy domenowe
-│   ├── exception/       # wyjątki i global handler
-│   └── security/        # JWT i security config
-└── src/main/resources/
-    ├── db/migration/    # główne migracje Flyway
-    └── db/dev/          # dev-only seedy i dane demo
-
-frontend/
-├── src/pages/           # główne widoki
-├── src/components/      # layout i UI
-├── src/api/             # klient API
-├── src/contexts/        # context providers
-├── src/types/           # typy TypeScript
-└── src/utils/           # kalkulacje i helpery
-```
-
-## Tech Stack
-
-- Backend: Java 21, Spring Boot, Spring Security, JWT, Flyway
-- Frontend: React, TypeScript, Vite
-- Database: PostgreSQL 16
-- Infra lokalna: Docker Compose
+- **Backend:** Java 21, Spring Boot 3.5, Spring Security with JWT, Flyway
+- **Frontend:** React 19, TypeScript, Vite, Tailwind CSS, Recharts
+- **Database:** PostgreSQL 16
