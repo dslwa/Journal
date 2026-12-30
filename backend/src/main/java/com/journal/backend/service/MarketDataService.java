@@ -8,11 +8,19 @@ import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 
 import java.util.Map;
+import java.util.Set;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class MarketDataService {
+
+    /**
+     * Futures roots that collide with stock tickers (ES is Eversource Energy on NYSE).
+     * The quote provider only covers stocks, so these must not be looked up.
+     */
+    private static final Set<String> FUTURES_ROOTS = Set.of(
+            "ES", "MES", "NQ", "MNQ", "YM", "MYM", "RTY", "M2K", "CL", "MCL", "GC", "MGC");
 
     private final RestTemplate restTemplate;
 
@@ -24,6 +32,9 @@ public class MarketDataService {
 
     public Double getCurrentPrice(String symbol) {
         String normalized = normalizeSymbol(symbol);
+        if (FUTURES_ROOTS.contains(normalized)) {
+            return null;
+        }
         try {
             if (isForexPair(symbol)) {
                 return getForexQuote(normalized);

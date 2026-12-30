@@ -33,7 +33,7 @@ export default function BalanceModal({ currentBalance, onClose, onSave }: Props)
   };
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-[1000]" onClick={onClose}>
+    <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-[1000]" onClick={onClose}>
       <div
         className="bg-panel border border-border-primary rounded-2xl p-6 w-full max-w-[480px] shadow-2xl"
         onClick={(e) => e.stopPropagation()}

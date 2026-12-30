@@ -31,7 +31,7 @@ export default function ChartPage() {
           theme: 'dark',
           style: '1',
           locale: 'en',
-          toolbar_bg: '#0f1419',
+          toolbar_bg: '#141414',
           enable_publishing: false,
           allow_symbol_change: true,
           hide_side_toolbar: false,

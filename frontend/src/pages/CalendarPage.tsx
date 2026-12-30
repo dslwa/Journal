@@ -225,7 +225,7 @@ export default function CalendarPage() {
 
       {/* Day detail modal */}
       {selectedDay && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-[1000]" onClick={() => setSelectedDay(null)}>
+        <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-[1000]" onClick={() => setSelectedDay(null)}>
           <div
             className="bg-panel border border-border-primary rounded-2xl w-full max-w-[800px] shadow-2xl max-h-[85vh] overflow-y-auto"
             onClick={e => e.stopPropagation()}

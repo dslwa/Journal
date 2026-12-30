@@ -18,6 +18,7 @@ public class TradeResponse {
     private Double entryPrice;
     private Double exitPrice;
     private Double positionSize;
+    private Double pointValue;
     private LocalDateTime openedAt;
     private LocalDateTime closedAt;
     private Double stopLoss;

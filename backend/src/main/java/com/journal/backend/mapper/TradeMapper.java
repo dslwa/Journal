@@ -19,6 +19,7 @@ public class TradeMapper {
                 .entryPrice(request.getEntryPrice())
                 .exitPrice(request.getExitPrice())
                 .positionSize(request.getPositionSize())
+                .pointValue(request.getPointValue() != null ? request.getPointValue() : 1.0)
                 .openedAt(request.getOpenedAt())
                 .closedAt(request.getClosedAt())
                 .stopLoss(request.getStopLoss())
@@ -40,6 +41,9 @@ public class TradeMapper {
         trade.setEntryPrice(request.getEntryPrice());
         trade.setExitPrice(request.getExitPrice());
         trade.setPositionSize(request.getPositionSize());
+        if (request.getPointValue() != null) {
+            trade.setPointValue(request.getPointValue());
+        }
         trade.setOpenedAt(request.getOpenedAt());
         trade.setClosedAt(request.getClosedAt());
         trade.setStopLoss(request.getStopLoss());
@@ -62,6 +66,7 @@ public class TradeMapper {
                 .entryPrice(trade.getEntryPrice())
                 .exitPrice(trade.getExitPrice())
                 .positionSize(trade.getPositionSize())
+                .pointValue(trade.getPointValue())
                 .openedAt(trade.getOpenedAt())
                 .closedAt(trade.getClosedAt())
                 .stopLoss(trade.getStopLoss())
@@ -86,7 +91,8 @@ public class TradeMapper {
             return null;
         }
         double multiplier = trade.getDirection() == TradeDirection.LONG ? 1 : -1;
-        return (trade.getExitPrice() - trade.getEntryPrice()) * trade.getPositionSize() * multiplier;
+        return (trade.getExitPrice() - trade.getEntryPrice()) * trade.getPositionSize()
+                * trade.getPointValue() * multiplier;
     }
 
     private java.util.UUID getPlaybookId(Trade trade) {
