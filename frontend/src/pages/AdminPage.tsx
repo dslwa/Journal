@@ -208,7 +208,7 @@ export default function AdminPage() {
 
       {/* Reset password modal */}
       {resetPasswordUserId && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-[1000]" onClick={() => setResetPasswordUserId(null)}>
+        <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-[1000]" onClick={() => setResetPasswordUserId(null)}>
           <div className="bg-panel border border-border-primary rounded-2xl p-6 w-full max-w-[400px] shadow-2xl" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true">
             <h3 className="text-lg font-bold text-slate-100 mb-2">Reset Password</h3>
             <p className="text-sm text-slate-400 mb-4">

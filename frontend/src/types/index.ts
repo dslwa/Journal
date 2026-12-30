@@ -41,6 +41,8 @@ export interface Trade {
   entryPrice: number | null;
   exitPrice: number | null;
   positionSize: number | null;
+  /** Account-currency value of a 1.0 price move for one unit of size */
+  pointValue: number | null;
   openedAt: string;
   closedAt: string | null;
   notes?: string | null;

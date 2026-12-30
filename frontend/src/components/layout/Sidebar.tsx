@@ -149,18 +149,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
       >
         {/* Logo */}
         <div className="px-5 py-6 border-b border-border-primary flex items-center gap-2.5">
-          <svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="w-6 h-6 text-brand"
-          >
-            <path d="M3 3v18h18" /><path d="m19 9-5 5-4-4-3 3" />
-          </svg>
-          <span className="text-lg font-extrabold text-brand">TradingJournal</span>
+          <span className="text-base font-semibold text-slate-100">Trading Journal</span>
         </div>
 
         {/* Nav */}
@@ -172,7 +161,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
                 text-sm font-medium transition-all duration-150
                 ${
                   activeId === item.id
-                    ? 'bg-brand-muted text-brand font-semibold'
+                    ? 'bg-surface-secondary text-slate-100'
                     : 'text-slate-400 hover:bg-surface-secondary hover:text-slate-100'
                 }`}
               onClick={() => { navigate(item.path); onClose(); }}

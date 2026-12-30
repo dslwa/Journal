@@ -11,6 +11,11 @@ services:
       - "5443:5432"
     volumes:
       - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      # -h: the init phase only listens on the unix socket
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d journal_db"]
+      interval: 2s
+      retries: 30
 
   backend:
     build: ./backend
@@ -18,17 +23,19 @@ services:
     ports:
       - "8080:8080"
     environment:
+      SPRING_PROFILES_ACTIVE: dev
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/journal_db
       SPRING_DATASOURCE_USERNAME: postgres
       SPRING_DATASOURCE_PASSWORD: postgres
     depends_on:
-      - db
+      db:
+        condition: service_healthy
 
   frontend:
     build: ./frontend
     container_name: journal-frontend
     ports:
-      - "5173:5173"
+      - "5173:8080"
     environment:
       BACKEND_URL: http://backend:8080
     depends_on:

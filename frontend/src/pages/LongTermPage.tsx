@@ -471,7 +471,7 @@ export default function LongTermPage() {
       )}
 
       {showModal && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-start justify-center p-4 pt-[5vh] z-[1000] overflow-y-auto" onClick={closeModal}>
+        <div className="fixed inset-0 bg-black/60 flex items-start justify-center p-4 pt-[5vh] z-[1000] overflow-y-auto" onClick={closeModal}>
           <div className="bg-panel border border-border-primary rounded-2xl w-full max-w-[860px] shadow-2xl mb-8" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
             <div className="flex items-center justify-between p-6 pb-4 border-b border-border-primary">
               <div>

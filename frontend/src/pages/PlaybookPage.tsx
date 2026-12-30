@@ -258,7 +258,7 @@ export default function PlaybookPage() {
 
       {/* View modal */}
       {showModal && isViewMode && selectedPlaybook && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-start justify-center p-4 pt-[5vh] z-[1000] overflow-y-auto" onClick={closeModal}>
+        <div className="fixed inset-0 bg-black/60 flex items-start justify-center p-4 pt-[5vh] z-[1000] overflow-y-auto" onClick={closeModal}>
           <div className="bg-panel border border-border-primary rounded-2xl w-full max-w-[900px] shadow-2xl mb-8" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true">
             <div className="flex items-center justify-between p-6 pb-4 border-b border-border-primary">
               <h2 className="text-xl font-bold text-slate-100">{selectedPlaybook.title}</h2>
@@ -309,7 +309,7 @@ export default function PlaybookPage() {
 
       {/* Edit/Create modal */}
       {showModal && !isViewMode && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-start justify-center p-4 pt-[5vh] z-[1000] overflow-y-auto" onClick={closeModal}>
+        <div className="fixed inset-0 bg-black/60 flex items-start justify-center p-4 pt-[5vh] z-[1000] overflow-y-auto" onClick={closeModal}>
           <div className="bg-panel border border-border-primary rounded-2xl w-full max-w-[900px] shadow-2xl mb-8" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true">
             <div className="flex items-center justify-between p-6 pb-4 border-b border-border-primary">
               <h2 className="text-xl font-bold text-slate-100">{isEditing ? 'Edit Strategy' : 'New Strategy'}</h2>

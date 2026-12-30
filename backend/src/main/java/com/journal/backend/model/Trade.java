@@ -38,6 +38,11 @@ public class Trade {
     @Column(name = "position_size", nullable = false)
     private Double positionSize;
 
+    /** Account-currency value of a 1.0 price move for one unit of position size. */
+    @Builder.Default
+    @Column(name = "point_value", nullable = false)
+    private Double pointValue = 1.0;
+
     @Column(name = "opened_at", nullable = false)
     private LocalDateTime openedAt;
 

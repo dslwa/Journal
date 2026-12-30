@@ -3,6 +3,7 @@ package com.journal.backend.dto;
 import com.journal.backend.enums.TradeDirection;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -24,6 +25,9 @@ public class TradeRequest {
 
     @NotNull(message = "Position size is required")
     private Double positionSize;
+
+    @Positive(message = "Point value must be greater than zero")
+    private Double pointValue;
 
     @NotNull(message = "Opened at is required")
     private LocalDateTime openedAt;

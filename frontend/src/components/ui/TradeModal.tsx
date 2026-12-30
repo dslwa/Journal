@@ -6,7 +6,8 @@ import {
 } from '@/api/client';
 import { useToast } from '@/contexts/ToastContext';
 import { useConfirm } from '@/contexts/ConfirmContext';
-import { toLocalInputValue, fromLocalInputValue } from '@/utils/formatters';
+import { nowLocal, toLocalInputValue } from '@/utils/formatters';
+import { calculatePositionSize, suggestPointValue } from '@/utils/tradeCalculations';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { POPULAR_TICKERS } from '@/constants';
 
@@ -45,12 +46,13 @@ export default function TradeModal({ trade, onClose, onSaved, onDeleted, current
     entryPrice: trade?.entryPrice ?? null,
     exitPrice: trade?.exitPrice ?? null,
     positionSize: trade?.positionSize ?? null,
-    openedAt: trade?.openedAt ?? new Date().toISOString(),
+    pointValue: trade ? trade.pointValue ?? 1 : null,
+    openedAt: trade?.openedAt ?? nowLocal(),
     closedAt: trade?.closedAt ?? null,
     notes: trade?.notes ?? '',
     tags: trade?.tags ?? '',
     rating: trade?.rating ?? null,
-    riskPercent: trade?.riskPercent ?? 1,
+    riskPercent: trade ? trade.riskPercent ?? null : 1,
     stopLoss: trade?.stopLoss ?? null,
     emotionBefore: trade?.emotionBefore ?? null,
     emotionAfter: trade?.emotionAfter ?? null,
@@ -64,8 +66,10 @@ export default function TradeModal({ trade, onClose, onSaved, onDeleted, current
   const [playbooks, setPlaybooks] = useState<Playbook[]>([]);
   const [busy, setBusy] = useState(false);
   const [lightboxImage, setLightboxImage] = useState<string | null>(null);
-  const [openedAtText, setOpenedAtText] = useState(toLocalInputValue(trade?.openedAt ?? new Date().toISOString()));
-  const [closedAtText, setClosedAtText] = useState(toLocalInputValue(trade?.closedAt));
+  // Derived values are only filled in for new trades, and only until edited by hand.
+  // Saved trades must never be resized from today's balance.
+  const [autoSize, setAutoSize] = useState(isNew);
+  const [autoPointValue, setAutoPointValue] = useState(isNew);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [showTickerSuggestions, setShowTickerSuggestions] = useState(false);
   const [fetchingPrice, setFetchingPrice] = useState(false);
@@ -73,19 +77,29 @@ export default function TradeModal({ trade, onClose, onSaved, onDeleted, current
   useEffect(() => { apiListPlaybook().then(res => setPlaybooks(res.data)).catch(() => {}); }, []);
   useEffect(() => { setAttachments(trade?.attachments ?? []); }, [trade?.attachments]);
 
-  useEffect(() => {
-    const { entryPrice, stopLoss, riskPercent } = data;
-    if (entryPrice && stopLoss && riskPercent && currentBalance) {
-      const riskAmount = currentBalance * (riskPercent / 100);
-      const priceRisk = Math.abs(entryPrice - stopLoss);
-      if (priceRisk > 0) setData(d => ({ ...d, positionSize: Number((riskAmount / priceRisk).toFixed(2)) }));
-    }
-  }, [data.entryPrice, data.stopLoss, data.riskPercent, currentBalance]);
-
   useEscapeKey(onClose);
 
   const update = <K extends keyof Editable>(key: K, value: Editable[K]) =>
     setData(d => ({ ...d, [key]: value }));
+
+  /** Apply a change to a field that point value or position size depends on. */
+  const updateSizing = (patch: Partial<Editable>, recalcSize = autoSize, recalcPoint = autoPointValue) =>
+    setData(d => {
+      const next = { ...d, ...patch };
+      if (recalcPoint) next.pointValue = suggestPointValue(next.ticker, next.exitPrice ?? next.entryPrice);
+      if (recalcSize) {
+        next.positionSize = calculatePositionSize({
+          ...next,
+          balance: currentBalance,
+          pointValue: recalcPoint ? suggestPointValue(next.ticker, next.entryPrice) : next.pointValue,
+        });
+      }
+      return next;
+    });
+
+  const canSave = Boolean(
+    data.ticker.trim() && data.entryPrice != null && data.positionSize && data.pointValue && data.openedAt,
+  );
 
   const onPickFiles = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []);
@@ -112,7 +126,7 @@ export default function TradeModal({ trade, onClose, onSaved, onDeleted, current
       const payload = {
         ticker: data.ticker, direction: data.direction,
         entryPrice: data.entryPrice, exitPrice: data.exitPrice,
-        positionSize: data.positionSize, openedAt: data.openedAt, closedAt: data.closedAt,
+        positionSize: data.positionSize, pointValue: data.pointValue, openedAt: data.openedAt, closedAt: data.closedAt,
         notes: data.notes || null, tags: data.tags || null, rating: data.rating,
         riskPercent: data.riskPercent, stopLoss: data.stopLoss,
         emotionBefore: data.emotionBefore, emotionAfter: data.emotionAfter,
@@ -132,8 +146,8 @@ export default function TradeModal({ trade, onClose, onSaved, onDeleted, current
       }
 
       onClose();
-      await onSaved(saved);
       showToast(isNew ? 'Trade created' : 'Trade updated');
+      await onSaved(saved);
     } catch { showToast('Failed to save trade', 'error'); }
     finally { setBusy(false); }
   };
@@ -149,7 +163,7 @@ export default function TradeModal({ trade, onClose, onSaved, onDeleted, current
     setFetchingPrice(true);
     try {
       const res = await apiGetPrice(data.ticker);
-      if (res.data.price) { update('entryPrice', res.data.price); showToast(`Price: $${res.data.price}`); }
+      if (res.data.price) { updateSizing({ entryPrice: res.data.price }); showToast(`Price: $${res.data.price}`); }
     } catch { showToast(`Could not fetch price for ${data.ticker}`, 'error'); }
     finally { setFetchingPrice(false); }
   };
@@ -157,8 +171,8 @@ export default function TradeModal({ trade, onClose, onSaved, onDeleted, current
   const filteredTickers = POPULAR_TICKERS.filter(t => t.toLowerCase().includes(data.ticker.toLowerCase()));
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-start justify-center p-4 pt-[5vh] z-[1000] overflow-y-auto">
-      <div className="bg-panel border border-border-primary rounded-2xl w-full max-w-[980px] shadow-2xl mb-8" role="dialog" aria-modal="true">
+    <div className="fixed inset-0 bg-black/70 flex items-start justify-center p-4 pt-[5vh] z-[1000] overflow-y-auto">
+      <div className="bg-panel border border-border-primary rounded-lg w-full max-w-[980px] shadow-2xl mb-8" role="dialog" aria-modal="true">
         {/* Header */}
         <div className="flex items-center justify-between p-6 pb-4 border-b border-border-primary">
           <h2 className="text-xl font-bold text-slate-100">{isNew ? 'New Trade' : 'Edit Trade'}</h2>
@@ -171,7 +185,7 @@ export default function TradeModal({ trade, onClose, onSaved, onDeleted, current
             <Field label="Ticker Symbol">
               <div className="relative">
                 <input className={inputCls} value={data.ticker}
-                  onChange={e => { update('ticker', e.target.value); setShowTickerSuggestions(true); }}
+                  onChange={e => { updateSizing({ ticker: e.target.value }); setShowTickerSuggestions(true); }}
                   onFocus={() => setShowTickerSuggestions(true)}
                   onBlur={() => setTimeout(() => setShowTickerSuggestions(false), 200)}
                   placeholder="e.g. NQ, EURUSD, AAPL" />
@@ -179,7 +193,7 @@ export default function TradeModal({ trade, onClose, onSaved, onDeleted, current
                   <div className="absolute top-full left-0 right-0 mt-1 bg-panel border border-border-primary rounded-lg shadow-xl z-10 max-h-40 overflow-y-auto">
                     {filteredTickers.map(ticker => (
                       <div key={ticker} className="px-3 py-2 text-sm text-slate-300 hover:bg-surface-secondary cursor-pointer"
-                        onMouseDown={() => { update('ticker', ticker); setShowTickerSuggestions(false); }}>
+                        onMouseDown={() => { updateSizing({ ticker }); setShowTickerSuggestions(false); }}>
                         {ticker}
                       </div>
                     ))}
@@ -205,13 +219,13 @@ export default function TradeModal({ trade, onClose, onSaved, onDeleted, current
 
             <Field label="Risk %">
               <input className={inputCls} type="number" step="0.1" value={data.riskPercent ?? ''}
-                onChange={e => update('riskPercent', e.target.value === '' ? null : Number(e.target.value))} placeholder="1.0" />
+                onChange={e => updateSizing({ riskPercent: toNumber(e.target.value) })} placeholder="1.0" />
             </Field>
 
             <Field label="Entry Price">
               <div className="flex gap-2">
                 <input className={inputCls} type="number" step="0.00001" value={data.entryPrice ?? ''}
-                  onChange={e => update('entryPrice', e.target.value === '' ? null : Number(e.target.value))} placeholder="1.23456" />
+                  onChange={e => updateSizing({ entryPrice: toNumber(e.target.value) })} placeholder="1.23456" />
                 <button onClick={fetchCurrentPrice} disabled={fetchingPrice || !data.ticker}
                   className="px-3 py-2 text-xs bg-surface-secondary border border-border-primary rounded-lg text-slate-300 hover:text-slate-100 whitespace-nowrap disabled:opacity-50">
                   {fetchingPrice ? '...' : 'Get Price'}
@@ -221,29 +235,32 @@ export default function TradeModal({ trade, onClose, onSaved, onDeleted, current
 
             <Field label="Stop Loss">
               <input className={inputCls} type="number" step="0.00001" value={data.stopLoss ?? ''}
-                onChange={e => update('stopLoss', e.target.value === '' ? null : Number(e.target.value))} placeholder="1.23000" />
+                onChange={e => updateSizing({ stopLoss: toNumber(e.target.value) })} placeholder="1.23000" />
             </Field>
 
             <Field label="Exit Price">
               <input className={inputCls} type="number" step="0.00001" value={data.exitPrice ?? ''}
-                onChange={e => update('exitPrice', e.target.value === '' ? null : Number(e.target.value))} placeholder="1.25000" />
+                onChange={e => updateSizing({ exitPrice: toNumber(e.target.value) })} placeholder="1.25000" />
             </Field>
 
-            <Field label="Position Size">
-              <input className={`${inputCls} opacity-70`} type="number" step="0.01" value={data.positionSize ?? ''}
-                readOnly placeholder="Calculated from Risk%" />
+            <Field label="Position Size" hint={autoSize ? 'Filled in from risk % and stop loss. You can type your own.' : undefined}>
+              <input className={inputCls} type="number" step="any" min="0" value={data.positionSize ?? ''}
+                onChange={e => { setAutoSize(false); update('positionSize', toNumber(e.target.value)); }} />
+            </Field>
+
+            <Field label="Point Value ($)" hint="What a 1.0 price move is worth per unit. Shares 1, NQ 20, ES 50, USDJPY 1/rate.">
+              <input className={inputCls} type="number" step="any" min="0" value={data.pointValue ?? ''}
+                onChange={e => { setAutoPointValue(false); updateSizing({ pointValue: toNumber(e.target.value) }, autoSize, false); }} />
             </Field>
 
             <Field label="Opened At">
-              <input className={inputCls} type="text" value={openedAtText}
-                onChange={e => { setOpenedAtText(e.target.value); try { const iso = fromLocalInputValue(e.target.value); if (iso) update('openedAt', iso); } catch {} }}
-                placeholder="YYYY-MM-DD HH:mm" />
+              <input className={inputCls} type="datetime-local" value={toLocalInputValue(data.openedAt)}
+                onChange={e => update('openedAt', e.target.value)} />
             </Field>
 
             <Field label="Closed At">
-              <input className={inputCls} type="text" value={closedAtText}
-                onChange={e => { setClosedAtText(e.target.value); try { update('closedAt', e.target.value ? fromLocalInputValue(e.target.value) : null); } catch {} }}
-                placeholder="YYYY-MM-DD HH:mm (optional)" />
+              <input className={inputCls} type="datetime-local" value={toLocalInputValue(data.closedAt)}
+                onChange={e => update('closedAt', e.target.value || null)} />
             </Field>
           </div>
 
@@ -252,12 +269,12 @@ export default function TradeModal({ trade, onClose, onSaved, onDeleted, current
             <div className="flex gap-3">
               <button type="button" onClick={() => update('direction', 'LONG')}
                 className={`flex-1 py-2.5 rounded-lg border text-sm font-semibold transition-all
-                ${data.direction === 'LONG' ? 'border-success bg-success/10 text-success' : 'border-border-primary text-slate-400 hover:border-border-light'}`}>
+                ${data.direction === 'LONG' ? 'border-slate-400 bg-surface-secondary text-slate-100' : 'border-border-primary text-slate-400 hover:border-border-light'}`}>
                 Long
               </button>
               <button type="button" onClick={() => update('direction', 'SHORT')}
                 className={`flex-1 py-2.5 rounded-lg border text-sm font-semibold transition-all
-                ${data.direction === 'SHORT' ? 'border-danger bg-danger/10 text-danger' : 'border-border-primary text-slate-400 hover:border-border-light'}`}>
+                ${data.direction === 'SHORT' ? 'border-slate-400 bg-surface-secondary text-slate-100' : 'border-border-primary text-slate-400 hover:border-border-light'}`}>
                 Short
               </button>
             </div>
@@ -334,9 +351,9 @@ export default function TradeModal({ trade, onClose, onSaved, onDeleted, current
               className="px-4 py-2.5 rounded-lg border border-border-primary bg-panel text-slate-100 text-sm font-medium hover:bg-surface-secondary">
               Cancel
             </button>
-            <button onClick={save} disabled={busy || !data.ticker}
+            <button onClick={save} disabled={busy || !canSave}
               className="px-5 py-2.5 rounded-lg bg-brand text-white text-sm font-medium hover:bg-brand-hover disabled:opacity-50 transition-colors">
-              {busy ? 'Saving...' : 'Save Changes'}
+              {busy ? 'Saving...' : isNew ? 'Save trade' : 'Save changes'}
             </button>
           </div>
         </div>
@@ -355,11 +372,16 @@ export default function TradeModal({ trade, onClose, onSaved, onDeleted, current
   );
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
     <label className="block">
       <span className="block text-xs font-medium text-slate-400 mb-1.5">{label}</span>
       {children}
+      {hint && <span className="block text-xs text-slate-500 mt-1.5">{hint}</span>}
     </label>
   );
+}
+
+function toNumber(value: string): number | null {
+  return value === '' ? null : Number(value);
 }

@@ -1,0 +1,83 @@
+import { useMemo, useState, type ReactNode } from 'react';
+
+export interface Column<T> {
+  id: string;
+  label: string;
+  numeric?: boolean;
+  /** Makes the column sortable. */
+  sortValue?: (row: T) => string | number;
+  render: (row: T) => ReactNode;
+}
+
+interface Props<T> {
+  columns: Column<T>[];
+  rows: T[];
+  rowKey: (row: T) => string;
+  /** Column sorted first, descending. */
+  defaultSort: string;
+  onRowClick?: (row: T) => void;
+  emptyText?: string;
+}
+
+export default function DataTable<T>({ columns, rows, rowKey, defaultSort, onRowClick, emptyText }: Props<T>) {
+  const [sort, setSort] = useState({ id: defaultSort, desc: true });
+
+  const sorted = useMemo(() => {
+    const value = columns.find(c => c.id === sort.id)?.sortValue;
+    if (!value) return rows;
+    const direction = sort.desc ? -1 : 1;
+    return [...rows].sort((a, b) => {
+      const x = value(a), y = value(b);
+      return x === y ? 0 : (x < y ? -1 : 1) * direction;
+    });
+  }, [columns, rows, sort]);
+
+  const toggle = (column: Column<T>) =>
+    setSort(s => ({ id: column.id, desc: s.id === column.id ? !s.desc : Boolean(column.numeric) }));
+
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-[13px]">
+        <thead>
+          <tr className="border-b border-border-light">
+            {columns.map(column => {
+              const active = column.id === sort.id;
+              return (
+                <th
+                  key={column.id}
+                  className={`px-3 py-2 first:pl-0 last:pr-0 font-medium text-slate-400 whitespace-nowrap ${column.numeric ? 'text-right' : 'text-left'}`}
+                  aria-sort={active ? (sort.desc ? 'descending' : 'ascending') : undefined}
+                >
+                  {column.sortValue ? (
+                    <button className="hover:text-slate-100" onClick={() => toggle(column)}>
+                      {column.label}{active && (sort.desc ? ' ↓' : ' ↑')}
+                    </button>
+                  ) : column.label}
+                </th>
+              );
+            })}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-border-primary">
+          {sorted.map(row => (
+            <tr
+              key={rowKey(row)}
+              className={onRowClick ? 'cursor-pointer hover:bg-surface-secondary' : undefined}
+              onClick={onRowClick && (() => onRowClick(row))}
+            >
+              {columns.map(column => (
+                <td
+                  key={column.id}
+                  className={`px-3 py-1.5 first:pl-0 last:pr-0 text-slate-300 whitespace-nowrap ${column.numeric ? 'text-right font-mono' : ''}`}
+                >
+                  {column.render(row)}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {rows.length === 0 && emptyText && <p className="py-12 text-center text-slate-400">{emptyText}</p>}
+    </div>
+  );
+}

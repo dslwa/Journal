@@ -37,7 +37,7 @@ export default function JournalEntryModal({ entry, date, onClose, onSave, onDele
   });
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-[1000]" onClick={onClose}>
+    <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-[1000]" onClick={onClose}>
       <div
         className="bg-panel border border-border-primary rounded-2xl w-full max-w-[600px] shadow-2xl max-h-[90vh] overflow-y-auto"
         onClick={e => e.stopPropagation()}

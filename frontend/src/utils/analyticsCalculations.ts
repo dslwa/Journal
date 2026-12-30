@@ -1,5 +1,5 @@
 import type { Trade } from '@/types';
-import { calculatePL } from './tradeCalculations';
+import { calculatePL, isClosedTrade } from './tradeCalculations';
 
 export interface Metrics {
   totalTrades: number;
@@ -46,9 +46,7 @@ export interface StrategyStats {
 }
 
 export function calculateMetrics(trades: Trade[]): Metrics {
-  const closed = trades.filter(
-    (t) => t.exitPrice != null && t.entryPrice != null && t.positionSize != null,
-  );
+  const closed = trades.filter(isClosedTrade);
   const total = closed.length;
   const winners = closed.filter((t) => calculatePL(t) > 0);
   const losers = closed.filter((t) => calculatePL(t) < 0);
@@ -117,18 +115,20 @@ export function calculateMaxDrawdown(
   return { maxDD, maxDDPct };
 }
 
+/** A trade can have an exit price but no close date; fall back to its open date. */
+function closeTime(trade: Trade): number {
+  return new Date(trade.closedAt ?? trade.openedAt).getTime();
+}
+
 export function getEquityCurve(
   trades: Trade[],
   initialBalance: number,
 ): EquityCurvePoint[] {
   const closed = trades
-    .filter(
-      (t) =>
-        t.exitPrice != null && t.entryPrice != null && t.positionSize != null,
-    )
+    .filter(isClosedTrade)
     .sort(
       (a, b) =>
-        new Date(a.closedAt!).getTime() - new Date(b.closedAt!).getTime(),
+        closeTime(a) - closeTime(b),
     );
 
   let running = initialBalance;
@@ -141,7 +141,7 @@ export function getEquityCurve(
     curve.push({
       trade: idx + 1,
       balance: running,
-      date: new Date(trade.closedAt!).toLocaleDateString(),
+      date: new Date(closeTime(trade)).toLocaleDateString(),
     });
   });
 

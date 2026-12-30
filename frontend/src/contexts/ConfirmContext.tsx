@@ -48,7 +48,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
       {children}
       {options && (
         <div
-          className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-[1000] animate-[fadeIn_0.15s_ease-out]"
+          className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-[1000] animate-[fadeIn_0.15s_ease-out]"
           onClick={() => handleResult(false)}
         >
           <div
