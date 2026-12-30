@@ -22,6 +22,7 @@ const AnalyticsPage = React.lazy(() => import('./pages/AnalyticsPage'));
 const PlaybookPage = React.lazy(() => import('./pages/PlaybookPage'));
 const LongTermPage = React.lazy(() => import('./pages/LongTermPage'));
 const JournalPage = React.lazy(() => import('./pages/JournalPage'));
+const BudgetPage = React.lazy(() => import('./pages/BudgetPage'));
 const AdminPage = React.lazy(() => import('./pages/AdminPage'));
 const ChartPage = React.lazy(() => import('./pages/ChartPage'));
 
@@ -62,6 +63,7 @@ createRoot(document.getElementById('root')!).render(
                   <Route path="/journal" element={<ProtectedPage><JournalPage /></ProtectedPage>} />
                   <Route path="/playbook" element={<ProtectedPage><PlaybookPage /></ProtectedPage>} />
                   <Route path="/long-term" element={<ProtectedPage><LongTermPage /></ProtectedPage>} />
+                  <Route path="/budget" element={<ProtectedPage><BudgetPage /></ProtectedPage>} />
                   <Route path="/chart" element={<ProtectedPage><ChartPage /></ProtectedPage>} />
                   <Route path="/admin" element={<ProtectedPage><AdminPage /></ProtectedPage>} />
                   <Route path="*" element={<Navigate to="/" replace />} />
