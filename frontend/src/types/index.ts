@@ -25,6 +25,13 @@ export interface MeResponse {
   role?: string;
 }
 
+// A separate set of trades, such as an imported backtest
+export interface Account {
+  id: UUID;
+  name: string;
+  initialBalance: number;
+}
+
 // Trade
 export interface Attachment {
   id: UUID;
@@ -36,6 +43,8 @@ export interface Attachment {
 
 export interface Trade {
   id: UUID;
+  /** Null for the main account */
+  accountId?: UUID | null;
   ticker: string;
   direction: 'LONG' | 'SHORT';
   entryPrice: number | null;
@@ -50,6 +59,11 @@ export interface Trade {
   rating?: number | null;
   riskPercent?: number | null;
   stopLoss?: number | null;
+  takeProfit?: number | null;
+  /** Cost, never negative */
+  commission?: number | null;
+  /** Overnight financing: negative when paid */
+  swap?: number | null;
   emotionBefore?: string | null;
   emotionAfter?: string | null;
   preTradeChecklist?: string | null;

@@ -23,6 +23,9 @@ public class TradeMapper {
                 .openedAt(request.getOpenedAt())
                 .closedAt(request.getClosedAt())
                 .stopLoss(request.getStopLoss())
+                .takeProfit(request.getTakeProfit())
+                .commission(request.getCommission() != null ? request.getCommission() : 0.0)
+                .swap(request.getSwap() != null ? request.getSwap() : 0.0)
                 .playbook(playbook)
                 .notes(request.getNotes())
                 .tags(request.getTags())
@@ -47,6 +50,13 @@ public class TradeMapper {
         trade.setOpenedAt(request.getOpenedAt());
         trade.setClosedAt(request.getClosedAt());
         trade.setStopLoss(request.getStopLoss());
+        trade.setTakeProfit(request.getTakeProfit());
+        if (request.getCommission() != null) {
+            trade.setCommission(request.getCommission());
+        }
+        if (request.getSwap() != null) {
+            trade.setSwap(request.getSwap());
+        }
         trade.setPlaybook(playbook);
         trade.setNotes(request.getNotes());
         trade.setTags(request.getTags());
@@ -61,6 +71,7 @@ public class TradeMapper {
     public TradeResponse toResponse(Trade trade) {
         return TradeResponse.builder()
                 .id(trade.getId())
+                .accountId(trade.getAccount() != null ? trade.getAccount().getId() : null)
                 .ticker(trade.getTicker())
                 .direction(trade.getDirection().name())
                 .entryPrice(trade.getEntryPrice())
@@ -70,6 +81,9 @@ public class TradeMapper {
                 .openedAt(trade.getOpenedAt())
                 .closedAt(trade.getClosedAt())
                 .stopLoss(trade.getStopLoss())
+                .takeProfit(trade.getTakeProfit())
+                .commission(trade.getCommission())
+                .swap(trade.getSwap())
                 .playbookId(getPlaybookId(trade))
                 .playbookTitle(getPlaybookTitle(trade))
                 .notes(trade.getNotes())
@@ -91,8 +105,9 @@ public class TradeMapper {
             return null;
         }
         double multiplier = trade.getDirection() == TradeDirection.LONG ? 1 : -1;
-        return (trade.getExitPrice() - trade.getEntryPrice()) * trade.getPositionSize()
+        double gross = (trade.getExitPrice() - trade.getEntryPrice()) * trade.getPositionSize()
                 * trade.getPointValue() * multiplier;
+        return gross - trade.getCommission() + trade.getSwap();
     }
 
     private java.util.UUID getPlaybookId(Trade trade) {

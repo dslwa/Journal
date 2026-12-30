@@ -13,6 +13,7 @@ import java.util.UUID;
 public class TradeResponse {
 
     private UUID id;
+    private UUID accountId;
     private String ticker;
     private String direction;
     private Double entryPrice;
@@ -22,6 +23,9 @@ public class TradeResponse {
     private LocalDateTime openedAt;
     private LocalDateTime closedAt;
     private Double stopLoss;
+    private Double takeProfit;
+    private Double commission;
+    private Double swap;
     private UUID playbookId;
     private String playbookTitle;
     private String notes;

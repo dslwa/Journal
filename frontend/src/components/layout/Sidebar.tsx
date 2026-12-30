@@ -96,6 +96,16 @@ const navItems: NavItem[] = [
       </svg>
     ),
   },
+  {
+    id: 'import',
+    path: '/import',
+    label: 'Import',
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M12 3v12" /><path d="m7 10 5 5 5-5" /><path d="M4 21h16" />
+      </svg>
+    ),
+  },
 ];
 
 const adminItem: NavItem = {
@@ -143,12 +153,12 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
 
       {/* Sidebar */}
       <aside
-        className={`w-60 h-screen bg-panel border-r border-border-primary flex flex-col
+        className={`w-52 h-screen bg-panel border-r border-border-primary flex flex-col
           fixed left-0 top-0 z-[100] transition-transform duration-250 ease-out
           md:translate-x-0 ${isOpen ? 'translate-x-0' : '-translate-x-full'}`}
       >
         {/* Logo */}
-        <div className="px-5 py-6 border-b border-border-primary flex items-center gap-2.5">
+        <div className="px-5 h-14 border-b border-border-primary flex items-center gap-2.5">
           <span className="text-base font-semibold text-slate-100">Trading Journal</span>
         </div>
 

@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'react';
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { apiListTrades, apiMe } from '@/api/client';
 import Layout from '@/components/layout/Layout';
+import AccountSelect from '@/components/ui/AccountSelect';
+import Button from '@/components/ui/Button';
 import DataTable, { type Column } from '@/components/ui/DataTable';
 import EquityChart from '@/components/ui/EquityChart';
 import ResizablePanel from '@/components/ui/ResizablePanel';
 import Stat from '@/components/ui/Stat';
+import { useAccountTrades } from '@/hooks/useAccountTrades';
 import type { Trade } from '@/types';
 import {
   calculateMaxDrawdown, calculateMetrics, getEquityCurve,
@@ -33,26 +34,17 @@ const TAG_COLUMNS: Column<TagStats>[] = [
 ];
 
 export default function AnalyticsPage() {
-  const [trades, setTrades] = useState<Trade[]>([]);
-  const [initialBalance, setInitialBalance] = useState(0);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    (async () => {
-      try {
-        const [t, m] = await Promise.all([apiListTrades(), apiMe()]);
-        setTrades(t.data);
-        setInitialBalance(m.data.initialBalance ?? 0);
-      } finally { setLoading(false); }
-    })();
-  }, []);
+  const { status, trades, initialBalance, accounts, accountId, selectAccount, reload } = useAccountTrades();
 
   return (
     <Layout>
-      <h1 className="text-xl font-semibold text-slate-100 mb-6">Analytics</h1>
-      {loading
-        ? <div className="h-[300px] bg-panel rounded-md animate-pulse" />
-        : <Report trades={trades} initialBalance={initialBalance} />}
+      <header className="mb-6 flex items-center gap-4">
+        <h1 className="text-xl font-semibold text-slate-100">Analytics</h1>
+        <AccountSelect accounts={accounts} value={accountId} onChange={selectAccount} />
+      </header>
+      {status === 'loading' && <div className="h-[300px] bg-panel rounded-md animate-pulse" />}
+      {status === 'error' && <p className="text-slate-300">Could not load trades. <Button variant="ghost" onClick={reload}>Try again</Button></p>}
+      {status === 'ready' && <Report trades={trades} initialBalance={initialBalance} />}
     </Layout>
   );
 }

@@ -22,6 +22,15 @@ public class Trade {
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
+    /** Null for the user's main account. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "account_id")
+    private Account account;
+
+    /** Id from the imported file, unique within the account. */
+    @Column(name = "external_id", length = 100)
+    private String externalId;
+
     @Column(nullable = false, length = 20)
     private String ticker;
 
@@ -51,6 +60,19 @@ public class Trade {
 
     @Column(name = "stop_loss")
     private Double stopLoss;
+
+    @Column(name = "take_profit")
+    private Double takeProfit;
+
+    /** Cost of the trade, never negative. */
+    @Builder.Default
+    @Column(nullable = false)
+    private Double commission = 0.0;
+
+    /** Overnight financing: negative when paid, positive when received. */
+    @Builder.Default
+    @Column(nullable = false)
+    private Double swap = 0.0;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "playbook_id")

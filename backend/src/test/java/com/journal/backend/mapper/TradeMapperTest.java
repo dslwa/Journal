@@ -25,6 +25,14 @@ class TradeMapperTest {
     }
 
     @Test
+    void pnlIsNetOfCosts() {
+        TradeRequest request = request(TradeDirection.LONG, 100, 105.0, 10, 1.0);
+        request.setCommission(7.0);
+        request.setSwap(-3.0);
+        assertThat(mapper.toResponse(mapper.toEntity(null, request, null)).getPnl()).isEqualTo(40);
+    }
+
+    @Test
     void openTradeHasNoPnl() {
         assertThat(pnl(TradeDirection.LONG, 100, null, 10, 1.0)).isNull();
     }

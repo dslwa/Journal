@@ -1,20 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
-import type { Attachment, Trade, UUID, Playbook, ChecklistItem } from '@/types';
+import type { Trade, UUID, Playbook, ChecklistItem } from '@/types';
 import {
-  apiCreateTrade, apiUpdateTrade, apiUploadAttachments, apiDeleteAttachment,
-  apiGetPrice, apiListPlaybook, fileUrl,
+  apiCreateTrade, apiUpdateTrade, apiUploadAttachments,
+  apiGetPrice, apiListPlaybook,
 } from '@/api/client';
 import { useToast } from '@/contexts/ToastContext';
 import { useConfirm } from '@/contexts/ConfirmContext';
-import { nowLocal, toLocalInputValue } from '@/utils/formatters';
-import { calculatePositionSize, suggestPointValue } from '@/utils/tradeCalculations';
+import { formatR, nowLocal, toLocalInputValue } from '@/utils/formatters';
+import { calculatePositionSize, plannedR, suggestPointValue } from '@/utils/tradeCalculations';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { POPULAR_TICKERS } from '@/constants';
-
-function parseChecklist(json: string | null | undefined): ChecklistItem[] {
-  if (!json) return [];
-  try { const p = JSON.parse(json); return Array.isArray(p) ? p : []; } catch { return []; }
-}
 
 function checklistFromPlaybook(checklist: string | null | undefined): ChecklistItem[] {
   if (!checklist) return [];
@@ -27,6 +22,8 @@ type Props = {
   onSaved: (t: Trade) => void | Promise<void>;
   onDeleted?: (id: UUID) => void;
   currentBalance?: number;
+  /** Account a new trade is added to; the main one when empty */
+  accountId?: UUID | null;
 };
 
 type Editable = Omit<Trade, 'id' | 'attachments'> & { id?: UUID };
@@ -34,7 +31,7 @@ type Editable = Omit<Trade, 'id' | 'attachments'> & { id?: UUID };
 const inputCls = `w-full bg-surface border border-border-primary text-slate-100 px-3 py-2.5
   rounded-lg text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand/15 placeholder:text-slate-500`;
 
-export default function TradeModal({ trade, onClose, onSaved, onDeleted, currentBalance = 10000 }: Props) {
+export default function TradeModal({ trade, onClose, onSaved, onDeleted, currentBalance = 10000, accountId = null }: Props) {
   const isNew = !trade?.id;
   const { showToast } = useToast();
   const { confirm } = useConfirm();
@@ -54,6 +51,9 @@ export default function TradeModal({ trade, onClose, onSaved, onDeleted, current
     rating: trade?.rating ?? null,
     riskPercent: trade ? trade.riskPercent ?? null : 1,
     stopLoss: trade?.stopLoss ?? null,
+    takeProfit: trade?.takeProfit ?? null,
+    commission: trade?.commission ?? 0,
+    swap: trade?.swap ?? 0,
     emotionBefore: trade?.emotionBefore ?? null,
     emotionAfter: trade?.emotionAfter ?? null,
     preTradeChecklist: trade?.preTradeChecklist ?? null,
@@ -61,11 +61,9 @@ export default function TradeModal({ trade, onClose, onSaved, onDeleted, current
     playbookId: trade?.playbookId ?? null,
   }));
 
-  const [attachments, setAttachments] = useState<Attachment[]>(trade?.attachments ?? []);
   const [filesToUpload, setFilesToUpload] = useState<File[]>([]);
   const [playbooks, setPlaybooks] = useState<Playbook[]>([]);
   const [busy, setBusy] = useState(false);
-  const [lightboxImage, setLightboxImage] = useState<string | null>(null);
   // Derived values are only filled in for new trades, and only until edited by hand.
   // Saved trades must never be resized from today's balance.
   const [autoSize, setAutoSize] = useState(isNew);
@@ -75,7 +73,6 @@ export default function TradeModal({ trade, onClose, onSaved, onDeleted, current
   const [fetchingPrice, setFetchingPrice] = useState(false);
 
   useEffect(() => { apiListPlaybook().then(res => setPlaybooks(res.data)).catch(() => {}); }, []);
-  useEffect(() => { setAttachments(trade?.attachments ?? []); }, [trade?.attachments]);
 
   useEscapeKey(onClose);
 
@@ -97,8 +94,9 @@ export default function TradeModal({ trade, onClose, onSaved, onDeleted, current
       return next;
     });
 
+  const planned = plannedR({ entryPrice: data.entryPrice, stopLoss: data.stopLoss, takeProfit: data.takeProfit });
   const canSave = Boolean(
-    data.ticker.trim() && data.entryPrice != null && data.positionSize && data.pointValue && data.openedAt,
+    data.ticker.trim() && data.entryPrice != null && data.positionSize && data.pointValue && data.openedAt && (data.commission ?? 0) >= 0,
   );
 
   const onPickFiles = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -109,40 +107,27 @@ export default function TradeModal({ trade, onClose, onSaved, onDeleted, current
 
   const removePendingFile = (idx: number) => setFilesToUpload(prev => prev.filter((_, i) => i !== idx));
 
-  const deleteAttachment = async (att: Attachment) => {
-    if (!data.id) return;
-    setBusy(true);
-    try {
-      await apiDeleteAttachment(data.id, att.id);
-      setAttachments(a => a.filter(x => x.id !== att.id));
-      showToast('Attachment deleted');
-    } catch { showToast('Failed to delete attachment', 'error'); }
-    finally { setBusy(false); }
-  };
-
   const save = async () => {
     setBusy(true);
     try {
       const payload = {
+        ...(isNew && { accountId }),
         ticker: data.ticker, direction: data.direction,
         entryPrice: data.entryPrice, exitPrice: data.exitPrice,
         positionSize: data.positionSize, pointValue: data.pointValue, openedAt: data.openedAt, closedAt: data.closedAt,
         notes: data.notes || null, tags: data.tags || null, rating: data.rating,
         riskPercent: data.riskPercent, stopLoss: data.stopLoss,
+        takeProfit: data.takeProfit, commission: data.commission ?? 0, swap: data.swap ?? 0,
         emotionBefore: data.emotionBefore, emotionAfter: data.emotionAfter,
         preTradeChecklist: data.preTradeChecklist, postTradeReview: data.postTradeReview,
         playbookId: data.playbookId,
       };
-      let saved: Trade;
-      if (isNew) { saved = (await apiCreateTrade(payload)).data; }
-      else { saved = (await apiUpdateTrade(data.id as UUID, payload)).data; }
+      const saved = (isNew ? await apiCreateTrade(payload) : await apiUpdateTrade(data.id as UUID, payload)).data;
 
       if (filesToUpload.length) {
-        const up = await apiUploadAttachments(saved.id, filesToUpload);
-        saved = { ...saved, attachments: up.data };
-        setFilesToUpload([]);
-      } else {
-        saved = { ...saved, attachments };
+        // The trade is already saved; a failed upload must not look like a failed save
+        await apiUploadAttachments(saved.id, filesToUpload)
+          .catch(() => showToast('Trade saved, but the screenshots could not be uploaded', 'error'));
       }
 
       onClose();
@@ -238,12 +223,17 @@ export default function TradeModal({ trade, onClose, onSaved, onDeleted, current
                 onChange={e => updateSizing({ stopLoss: toNumber(e.target.value) })} placeholder="1.23000" />
             </Field>
 
+            <Field label="Take Profit" hint={planned ? `Planned ${formatR(planned)}` : undefined}>
+              <input className={inputCls} type="number" step="any" value={data.takeProfit ?? ''}
+                onChange={e => update('takeProfit', toNumber(e.target.value))} />
+            </Field>
+
             <Field label="Exit Price">
               <input className={inputCls} type="number" step="0.00001" value={data.exitPrice ?? ''}
                 onChange={e => updateSizing({ exitPrice: toNumber(e.target.value) })} placeholder="1.25000" />
             </Field>
 
-            <Field label="Position Size" hint={autoSize ? 'Filled in from risk % and stop loss. You can type your own.' : undefined}>
+            <Field label="Position Size" hint={`${autoSize ? 'Filled in from risk % and stop loss. ' : ''}In units: 1 forex lot is 100,000.`}>
               <input className={inputCls} type="number" step="any" min="0" value={data.positionSize ?? ''}
                 onChange={e => { setAutoSize(false); update('positionSize', toNumber(e.target.value)); }} />
             </Field>
@@ -251,6 +241,16 @@ export default function TradeModal({ trade, onClose, onSaved, onDeleted, current
             <Field label="Point Value ($)" hint="What a 1.0 price move is worth per unit. Shares 1, NQ 20, ES 50, USDJPY 1/rate.">
               <input className={inputCls} type="number" step="any" min="0" value={data.pointValue ?? ''}
                 onChange={e => { setAutoPointValue(false); updateSizing({ pointValue: toNumber(e.target.value) }, autoSize, false); }} />
+            </Field>
+
+            <Field label="Commission" hint="Total cost of opening and closing.">
+              <input className={inputCls} type="number" step="any" min="0" value={data.commission ?? ''}
+                onChange={e => update('commission', toNumber(e.target.value))} />
+            </Field>
+
+            <Field label="Swap" hint="Negative when you paid it.">
+              <input className={inputCls} type="number" step="any" value={data.swap ?? ''}
+                onChange={e => update('swap', toNumber(e.target.value))} />
             </Field>
 
             <Field label="Opened At">
@@ -293,47 +293,22 @@ export default function TradeModal({ trade, onClose, onSaved, onDeleted, current
               placeholder="Trade notes, setup description, lessons learned..." />
           </Field>
 
-          {/* Attachments */}
-          <div>
-            <h3 className="text-sm font-semibold text-slate-300 mb-3">Attachments</h3>
-            <div className="flex items-center gap-3 mb-4">
+          {isNew && (
+            <div>
+              <h3 className="text-sm font-semibold text-slate-300 mb-3">Screenshots</h3>
               <input ref={fileInputRef} type="file" accept="image/*" multiple onChange={onPickFiles}
                 className="text-sm text-slate-400 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border file:border-border-primary
                   file:bg-surface-secondary file:text-slate-300 file:text-sm file:font-medium file:cursor-pointer" />
-              {filesToUpload.length > 0 && <span className="text-xs text-slate-500">{filesToUpload.length} pending</span>}
-            </div>
-
-            {(filesToUpload.length > 0 || attachments.length > 0) && (
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-                {filesToUpload.map((f, i) => {
-                  const url = URL.createObjectURL(f);
-                  return (
-                    <div key={`new-${i}`} className="bg-surface rounded-lg border border-border-primary overflow-hidden">
-                      <div className="aspect-video cursor-pointer" onClick={() => setLightboxImage(url)}>
-                        <img src={url} alt={f.name} className="w-full h-full object-cover" onLoad={() => URL.revokeObjectURL(url)} />
-                      </div>
-                      <div className="p-2 flex items-center justify-between">
-                        <span className="text-xs text-slate-400 truncate">{f.name}</span>
-                        <button onClick={() => removePendingFile(i)} className="text-xs text-danger hover:text-red-300">Remove</button>
-                      </div>
-                    </div>
-                  );
-                })}
-                {attachments.map(att => (
-                  <div key={att.id} className="bg-surface rounded-lg border border-border-primary overflow-hidden">
-                    <div className="aspect-video cursor-pointer" onClick={() => setLightboxImage(fileUrl(att.url))}>
-                      <img src={fileUrl(att.url)} alt={att.filename} className="w-full h-full object-cover"
-                        onError={e => ((e.currentTarget as HTMLImageElement).style.display = 'none')} />
-                    </div>
-                    <div className="p-2 flex items-center justify-between">
-                      <span className="text-xs text-slate-400 truncate" title={att.filename}>{att.filename}</span>
-                      <button onClick={() => deleteAttachment(att)} disabled={busy} className="text-xs text-danger hover:text-red-300 disabled:opacity-50">Delete</button>
-                    </div>
-                  </div>
+              <ul className="mt-2 space-y-1">
+                {filesToUpload.map((file, i) => (
+                  <li key={i} className="flex items-center gap-3 text-[13px] text-slate-300">
+                    <span className="truncate">{file.name}</span>
+                    <button className="text-slate-400 hover:text-slate-100" onClick={() => removePendingFile(i)}>Remove</button>
+                  </li>
                 ))}
-              </div>
-            )}
-          </div>
+              </ul>
+            </div>
+          )}
         </div>
 
         {/* Footer */}
@@ -358,16 +333,6 @@ export default function TradeModal({ trade, onClose, onSaved, onDeleted, current
           </div>
         </div>
       </div>
-
-      {/* Lightbox */}
-      {lightboxImage && (
-        <div className="fixed inset-0 bg-black/90 flex items-center justify-center z-[1100]" onClick={() => setLightboxImage(null)}>
-          <img src={lightboxImage} alt="Preview" className="max-w-[90vw] max-h-[90vh] object-contain rounded-lg" onClick={e => e.stopPropagation()} />
-          <button className="absolute top-4 right-4 text-white/80 hover:text-white text-sm font-medium" onClick={() => setLightboxImage(null)}>
-            {'\u2715'} Close
-          </button>
-        </div>
-      )}
     </div>
   );
 }

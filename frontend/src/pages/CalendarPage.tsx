@@ -1,29 +1,24 @@
 import { useEffect, useState } from 'react';
-import { apiListTrades, apiGetMacroEvents } from '@/api/client';
-import type { Trade, MacroEvent } from '@/types';
+import { apiGetMacroEvents } from '@/api/client';
+import type { MacroEvent } from '@/types';
 import Layout from '@/components/layout/Layout';
 import { calculatePL } from '@/utils/tradeCalculations';
 import { formatCurrency } from '@/utils/formatters';
+import AccountSelect from '@/components/ui/AccountSelect';
+import { useAccountTrades } from '@/hooks/useAccountTrades';
 import { useEscapeKey } from '@/hooks/useEscapeKey';
 import { IMPACT_COLORS } from '@/constants';
 
 export default function CalendarPage() {
-  const [trades, setTrades] = useState<Trade[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { status, trades, accounts, accountId, selectAccount } = useAccountTrades();
+  const loading = status === 'loading';
   const [currentDate, setCurrentDate] = useState(new Date());
   const [selectedDay, setSelectedDay] = useState<Date | null>(null);
   const [macroEvents, setMacroEvents] = useState<MacroEvent[]>([]);
   const [selectedCountries, setSelectedCountries] = useState<Set<string>>(new Set());
 
-  useEffect(() => { loadTrades(); }, []);
   useEffect(() => { loadMacroEvents(); }, [currentDate]);
   useEscapeKey(selectedDay ? () => setSelectedDay(null) : null);
-
-  const loadTrades = async () => {
-    setLoading(true);
-    try { const res = await apiListTrades(); setTrades(res.data); }
-    finally { setLoading(false); }
-  };
 
   const loadMacroEvents = async () => {
     try {
@@ -107,8 +102,10 @@ export default function CalendarPage() {
   return (
     <Layout>
       <div className="mb-8">
-        <h1 className="text-2xl font-bold text-slate-100">Trading Calendar</h1>
-        <p className="text-sm text-slate-400 mt-1">Visual overview of your trading activity</p>
+        <div className="flex items-center gap-4">
+          <h1 className="text-xl font-semibold text-slate-100">Calendar</h1>
+          <AccountSelect accounts={accounts} value={accountId} onChange={selectAccount} />
+        </div>
       </div>
 
       {/* Calendar navigation */}
