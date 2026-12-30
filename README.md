@@ -30,15 +30,17 @@ Stop everything with `docker compose down`.
 | View | What it does |
 |------|--------------|
 | Trades | Metrics, P&L charts, monthly calendar and a sortable trade log |
-| Trade details | Costs, planned and realized R, review, checklist, screenshots and results that day |
+| Trade details | Costs, planned and realized R, review, mistakes, checklist, screenshots and results that day |
 | Chart | Embedded TradingView chart |
-| Analytics | Win rate, profit factor, drawdown, results by weekday, tag and strategy |
+| Analytics | Win rate, profit factor, drawdown, distribution of R, cost of mistakes, and results broken down by playbook, tag, mistake, symbol, time and more |
 | Calendar | Daily results alongside macro events |
-| Journal | Daily entries and lessons learned |
+| Journal | Plan, notes and lessons for each day, next to that day's trades |
 | Playbook | Setups, rules and checklists |
 | Long Term | Themes, watchlist, goals and reviews |
 | Import | Trade history from Forex Tester Online (XLSX or CSV), kept in a separate account |
 | Admin | User management, statistics and configuration (admin role only) |
+
+Press `Ctrl+K` (`Cmd+K` on a Mac) anywhere to jump to a page, account or trade.
 
 ### How P&L is calculated
 
@@ -59,6 +61,8 @@ Trade times are stored as local time without a time zone.
 ### Importing from Forex Tester Online
 
 Export the trade history from the terminal and open the file on the Import page. Each project goes into its own account with its own starting balance, so backtests never mix with your main trades. Importing a newer export of the same project adds only the new trades; trades already imported are not updated.
+
+If the file has no commissions, you can enter one per contract or lot before importing. It covers opening and closing together.
 
 The export contains only the final stop loss. If a trade's comment has `INITIAL_SL=46` (distance in ticks), that is used as the original stop. Otherwise a stop at or past the entry is dropped and the trade has no R.
 

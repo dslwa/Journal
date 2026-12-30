@@ -9,13 +9,15 @@ interface Props {
   days: PLPoint[];
   selected: string | null;
   onSelect: (day: string | null) => void;
+  /** Days shown with a dot. When given, days without results can be selected too. */
+  marked?: Set<string>;
 }
 
-export default function MonthCalendar({ days, selected, onSelect }: Props) {
+export default function MonthCalendar({ days, selected, onSelect, marked }: Props) {
   const today = nowLocal().slice(0, 10);
-  const latest = days.at(-1)?.label ?? today;
+  const latest = marked ? today : days.at(-1)?.label ?? today;
   // Follows the newest result until the user picks a month
-  const [picked, setPicked] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string | null>(marked ? selected : null);
   const [year, month] = (picked ?? latest).split('-').map(Number);
 
   const results = new Map(days.map(d => [d.label, d.pl]));
@@ -52,13 +54,14 @@ export default function MonthCalendar({ days, selected, onSelect }: Props) {
           return (
             <button
               key={i}
-              disabled={pl == null}
+              disabled={pl == null && !marked}
               aria-pressed={selected === date}
-              title={pl == null ? undefined : 'Show trades from this day'}
-              className={`flex min-h-11 min-w-0 flex-col items-end justify-between p-1 enabled:hover:brightness-125
+              title={pl == null || marked ? undefined : 'Show trades from this day'}
+              className={`relative flex min-h-11 min-w-0 flex-col items-end justify-between p-1 enabled:hover:brightness-125
                 ${tone} ${selected === date ? 'outline-2 -outline-offset-2 outline-slate-200' : ''}`}
-              onClick={() => onSelect(selected === date ? null : date)}
+              onClick={() => onSelect(selected === date && !marked ? null : date)}
             >
+              {marked?.has(date) && <span className="absolute left-1.5 top-1.5 size-1.5 rounded-full bg-slate-200" />}
               <span className={`text-[11px] ${date === today ? 'font-semibold text-slate-100 underline underline-offset-2' : 'text-slate-400'}`}>{day}</span>
               {pl != null && (
                 <span className="w-full truncate text-left font-mono text-[10px] text-slate-100">{compactAmount(pl)}</span>

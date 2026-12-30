@@ -57,13 +57,14 @@ export default function ImportPage() {
   const [utc, setUtc] = useState(true);
   const [name, setName] = useState('');
   const [balance, setBalance] = useState('');
+  const [commission, setCommission] = useState('');
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     apiListAccounts().then(res => setAccounts(res.data)).catch(() => showToast('Failed to load accounts', 'error'));
   }, [showToast]);
 
-  const preview = useMemo((): ImportPreview | null => (cells ? readForexTester(cells, utc) : null), [cells, utc]);
+  const preview = useMemo((): ImportPreview | null => (cells ? readForexTester(cells, utc, Math.max(0, Number(commission) || 0)) : null), [cells, utc, commission]);
   const existing = accounts.find(a => a.name === name.trim());
   const total = preview?.trades.reduce((sum, t) => sum + calculatePL(t), 0) ?? 0;
   const canImport = Boolean(preview?.trades.length && name.trim() && (existing || Number(balance) > 0));
@@ -137,7 +138,14 @@ export default function ImportPage() {
                 <input className={`${inputCls} disabled:opacity-50`} type="number" min="0" step="any" disabled={Boolean(existing)}
                   value={existing ? existing.initialBalance : balance} onChange={e => setBalance(e.target.value)} />
               </label>
+              {!preview.hasCommission && (
+                <label>
+                  <span className="mb-1.5 block text-[13px] text-slate-400">Commission per contract or lot, open and close together</span>
+                  <input className={inputCls} type="number" min="0" step="any" placeholder="0" value={commission} onChange={e => setCommission(e.target.value)} />
+                </label>
+              )}
             </div>
+            {!preview.hasCommission && <p className="mt-2 text-[13px] text-slate-400">This file has no commissions. Enter your real cost to see net results.</p>}
             {existing && <p className="mt-2 text-[13px] text-slate-400">This account exists. Only trades it does not have yet will be added.</p>}
             <label className="mt-4 flex w-fit cursor-pointer items-center gap-2.5 text-sm text-slate-200">
               <input type="checkbox" className="size-4 accent-slate-300" checked={utc} onChange={e => setUtc(e.target.checked)} />
@@ -146,7 +154,7 @@ export default function ImportPage() {
 
             <div className="mt-6 mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-300">
               <span><span className="font-mono text-slate-100">{preview.trades.length}</span> trades</span>
-              <span>Total <PLBadge amount={total} /></span>
+              <span>Net total <PLBadge amount={total} /></span>
               {preview.ignored > 0 && <span>{preview.ignored} other rows ignored</span>}
             </div>
             {preview.withoutStop > 0 && (

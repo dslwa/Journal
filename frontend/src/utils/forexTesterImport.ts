@@ -15,6 +15,7 @@ export interface ImportPreview {
   ignored: number;
   /** Trades whose stop was moved past the entry, with the original one unknown */
   withoutStop: number;
+  hasCommission: boolean;
 }
 
 type Row = Record<string, string>;
@@ -29,8 +30,9 @@ const num = (value: string | undefined) => Number(value) || 0;
 /**
  * Reads the "Trade History" export of Forex Tester Online (XLSX and CSV have the same columns).
  * `cells` is the sheet as text. Times in the file are UTC.
+ * `commissionPerLot` covers opening and closing, for trades without a commission in the file.
  */
-export function readForexTester(cells: string[][], utcToLocal: boolean): ImportPreview {
+export function readForexTester(cells: string[][], utcToLocal: boolean, commissionPerLot = 0): ImportPreview {
   const start = cells.findIndex(row => REQUIRED.every(column => row.includes(column)));
   if (start < 0) throw new Error('This does not look like a trade history exported from Forex Tester Online.');
 
@@ -70,7 +72,7 @@ export function readForexTester(cells: string[][], utcToLocal: boolean): ImportP
       closedAt: closed ? readTime(r.closeTime, utcToLocal) : null,
       stopLoss,
       takeProfit: num(r.tp) || null,
-      commission: Math.abs(num(r.commision)), // spelled this way in the file
+      commission: closed ? fileCommission(r) || commissionPerLot * num(r.lots) : fileCommission(r),
       swap: num(r.swap),
       tags: r.tags || null,
       notes: notes || null,
@@ -82,6 +84,7 @@ export function readForexTester(cells: string[][], utcToLocal: boolean): ImportP
     deposit: deposits.length ? deposits.reduce((sum, r) => sum + num(r.profit), 0) : null,
     ignored: rows.length - filled.length - deposits.length,
     withoutStop,
+    hasCommission: filled.some(r => fileCommission(r) > 0),
   };
 }
 
@@ -95,6 +98,9 @@ function resultPointValue(r: Row, exit: number | null, side: number, size: numbe
   // Profit is rounded to cents, so prefer the exact lot size when both agree
   return Math.abs(fromLot * perPoint - num(r.profit)) < 0.02 ? fromLot : value;
 }
+
+/** The column is spelled this way in the file. */
+const fileCommission = (r: Row) => Math.abs(num(r.commision));
 
 function tickSizes(rows: Row[]): Map<string, number> {
   const sizes = new Map<string, number>();

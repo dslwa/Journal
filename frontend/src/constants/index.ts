@@ -4,6 +4,12 @@ export const EMOTIONS = [
   'Fearful', 'Frustrated', 'Greedy', 'Impatient',
 ] as const;
 
+/** Starting point; mistakes used on other trades are offered too. */
+export const COMMON_MISTAKES = [
+  'No setup', 'Entered too early', 'Chased the move', 'Too big', 'Moved the stop',
+  'Closed too early', 'Held too long', 'Revenge trade',
+] as const;
+
 export const IMPACT_COLORS: Record<string, string> = {
   High: '#ef4444',
   Medium: '#f59e0b',

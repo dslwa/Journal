@@ -56,6 +56,8 @@ export interface Trade {
   closedAt: string | null;
   notes?: string | null;
   tags?: string | null;
+  /** Comma-separated, like tags */
+  mistakes?: string | null;
   rating?: number | null;
   riskPercent?: number | null;
   stopLoss?: number | null;
@@ -122,9 +124,11 @@ export interface JournalEntry {
   entryDate: string;
   mood: number | null;
   energy: number | null;
-  notes: string;
-  lessonsLearned: string;
-  mistakes: string;
+  /** Written before the session */
+  plan: string | null;
+  notes: string | null;
+  lessonsLearned: string | null;
+  mistakes: string | null;
   createdAt?: string;
   updatedAt?: string;
 }

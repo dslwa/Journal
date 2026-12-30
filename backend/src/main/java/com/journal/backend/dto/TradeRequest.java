@@ -52,6 +52,9 @@ public class TradeRequest {
     private UUID playbookId;
     private String notes;
     private String tags;
+
+    @Size(max = 500)
+    private String mistakes;
     private Integer rating;
     private Double riskPercent;
     private String emotionBefore;

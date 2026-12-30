@@ -84,6 +84,10 @@ public class Trade {
     @Column(length = 500)
     private String tags;
 
+    /** Comma-separated, like tags. */
+    @Column(length = 500)
+    private String mistakes;
+
     private Integer rating;
 
     @Column(name = "risk_percent")

@@ -9,6 +9,7 @@ public record JournalEntryDto(
         LocalDate entryDate,
         Integer mood,
         Integer energy,
+        String plan,
         String notes,
         String lessonsLearned,
         String mistakes,

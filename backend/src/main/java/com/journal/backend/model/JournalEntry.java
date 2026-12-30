@@ -31,6 +31,10 @@ public class JournalEntry {
 
     private Integer energy;
 
+    /** Written before the session. */
+    @Column(columnDefinition = "TEXT")
+    private String plan;
+
     @Column(columnDefinition = "TEXT")
     private String notes;
 
